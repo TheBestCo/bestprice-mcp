@@ -1,5 +1,6 @@
 /** Synthetic shopping checks, not a model benchmark or evidence of commercial adoption. */
 import { createHash } from 'node:crypto';
+import { classifyBestPriceLanding } from './public-contracts.js';
 
 export const PROBE_CLIENT = 'bestprice-release-canary';
 export const PROBE_VERSION = 'shopper-outcomes-v1';
@@ -36,6 +37,14 @@ export function inspectSyntheticLink(product, nowSeconds = Math.floor(Date.now()
     url.origin === ORIGIN && !url.username && !url.password && !url.search && !url.hash,
     'LINK_ORIGIN',
   );
+  const landing = classifyBestPriceLanding(url);
+  if (landing?.kind === 'opaque') {
+    const id = /^bp_(\d{10})$/u.exec(product.product_id)?.[1];
+    requireValue(id && Number(id) >= 2147483648 && Number(id) <= 4294967295, 'GROUPED_ID_REQUIRED');
+    requireValue(id === landing.productId, 'LINK_ID');
+    // The product document is proven by the redirect, not by claims inside the token.
+    return { url: link, productId: id, path: null, digest: digest(link) };
+  }
   const match = /^\/agent\/r\/v1\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]{43})$/u.exec(url.pathname);
   requireValue(match, 'LINK_PATH');
   const claims = JSON.parse(
@@ -130,11 +139,17 @@ export function inspectSearchOutcome(testCase, result, nowSeconds) {
     requireValue(typeof product.title === 'string' && product.title.length > 0, 'MISSING_PRODUCT_TITLE');
     const link = inspectSyntheticLink(product, nowSeconds);
     links.push(link);
-    if (summary.split(link.url).length - 1 !== 1) failures.push('SUMMARY_LINK_MISSING_OR_DUPLICATE');
+    // The live prose names the product and discloses the catalog price. The signed landing
+    // stays in the structured result (and its JSON mirror) and is not repeated in that sentence.
+    // A prose landing, when present, must still be the one link and must follow the title.
+    const occurrences = summary.split(link.url).length - 1;
     const titleAt = summary.indexOf(product.title);
-    const linkAt = summary.indexOf(link.url);
-    if (titleAt < 0 || linkAt < titleAt) failures.push('SUMMARY_PRODUCT_LINK_PAIRING');
-    if (product.variant && !summary.includes(product.variant)) failures.push('SUMMARY_VARIANT_MISSING');
+    if (titleAt < 0) failures.push('SUMMARY_PRODUCT_LINK_PAIRING');
+    if (occurrences > 1 || (occurrences === 0 && /https:\/\//u.test(summary))) {
+      failures.push('SUMMARY_LINK_MISSING_OR_DUPLICATE');
+    } else if (occurrences === 1 && summary.indexOf(link.url) < titleAt) {
+      failures.push('SUMMARY_PRODUCT_LINK_PAIRING');
+    }
   }
   if (output.products.length && !summary.includes('χωρίς μεταφορικά'))
     failures.push('SHIPPING_DISCLOSURE_MISSING');

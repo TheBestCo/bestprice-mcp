@@ -186,7 +186,9 @@ export async function runShopperOutcomes({ fetchImpl = globalThis.fetch } = {}) 
           location.origin === ORIGIN && !location.username && !location.password && !location.hash,
           'SIGNED_ROUTE_ORIGIN',
         );
-        route.targetMatches = location.pathname === link.path;
+        route.targetMatches = link.path
+          ? location.pathname === link.path
+          : isProductDocument(`${ORIGIN}${location.pathname}`, link.productId);
         requireValue(route.targetMatches, 'SIGNED_ROUTE_PRODUCT_MISMATCH');
         let document = `${ORIGIN}${location.pathname}`;
         for (let hop = 0; hop < 2; hop += 1) {

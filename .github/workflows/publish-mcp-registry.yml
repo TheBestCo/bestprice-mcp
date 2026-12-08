@@ -7,6 +7,7 @@ on:
     paths:
       - server.json
       - .github/workflows/publish-mcp-registry.yml
+      - scripts/publish-mcp-registry.mjs
 
 concurrency:
   group: mcp-registry-publish
@@ -19,12 +20,11 @@ env:
   MCP_PUBLISHER_VERSION: v1.8.1
 
 jobs:
-  publish:
+  decide:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Requires the `mcp-registry` environment; configure required reviewers on it in the
-    # repository settings so a publish to the bestprice.gr namespace needs approval.
-    environment: mcp-registry
+    outputs:
+      action: ${{ steps.decision.outputs.action }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -41,6 +41,27 @@ jobs:
             | tar xz mcp-publisher
 
       - run: ./mcp-publisher validate server.json
+
+      - name: Skip when this exact version is already published
+        id: decision
+        run: node scripts/publish-mcp-registry.mjs
+
+  publish:
+    needs: decide
+    if: needs.decide.outputs.action == 'publish'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Requires the `mcp-registry` environment; configure required reviewers on it in the
+    # repository settings so a publish to the bestprice.gr namespace needs approval.
+    environment: mcp-registry
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install the official MCP publisher
+        run: |
+          curl --fail --location --silent --show-error \
+            "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" \
+            | tar xz mcp-publisher
 
       - name: Authenticate the BestPrice namespace
         env:
