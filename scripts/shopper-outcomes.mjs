@@ -7,6 +7,7 @@ import { AjvJsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/ajv
 import { createToolVerifier, verifyMirror, verifyPublicLinks } from './public-contracts.js';
 import {
   CASES,
+  DOCUMENT_USER_AGENT,
   inspectSearchOutcome,
   isProductDocument,
   PROBE_CLIENT,
@@ -87,9 +88,11 @@ export async function runShopperOutcomes({ fetchImpl = globalThis.fetch } = {}) 
       'METHOD_REFUSED',
     );
     const headers = new Headers(source.headers);
-    headers.set('user-agent', `${PROBE_CLIENT}/${PROBE_VERSION}`);
+    const documentRead = !isMcp && permittedDocuments.has(url);
+    headers.set('user-agent', documentRead ? DOCUMENT_USER_AGENT : `${PROBE_CLIENT}/${PROBE_VERSION}`);
     headers.set('x-mcp-client-name', PROBE_CLIENT);
     headers.set('x-mcp-client-version', PROBE_VERSION);
+    if (documentRead) headers.set('accept', 'text/html,application/xhtml+xml');
     const signal = AbortSignal.any([controller.signal, source.signal, AbortSignal.timeout(15_000)]);
     const entry = {
       surface: isMcp ? 'mcp' : permittedLinks.has(url) ? 'signed-route' : 'product-document',

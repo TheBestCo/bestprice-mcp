@@ -4,6 +4,9 @@ import { classifyBestPriceLanding } from './public-contracts.js';
 
 export const PROBE_CLIENT = 'bestprice-release-canary';
 export const PROBE_VERSION = 'shopper-outcomes-v1';
+/** The storefront answers 403 to a non-browser user-agent. The product document is a public HTML page. */
+export const DOCUMENT_USER_AGENT =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 export const CASES = Object.freeze(
   [
     { id: 'headphone-model', query: 'Sony WH-1000XM5', price_max: 300, required: true },

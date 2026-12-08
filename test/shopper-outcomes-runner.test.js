@@ -1,7 +1,7 @@
 /** Installed SDK + synthetic HTTP envelopes; no external network or commercial events. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CASES, PROBE_CLIENT, PROBE_VERSION } from '../scripts/shopper-outcomes.js';
+import { CASES, DOCUMENT_USER_AGENT, PROBE_CLIENT, PROBE_VERSION } from '../scripts/shopper-outcomes.js';
 import { runShopperOutcomes } from '../scripts/shopper-outcomes.mjs';
 
 const REVISION = 'a'.repeat(40);
@@ -41,6 +41,13 @@ function fixture({
     const request = new Request(input, options);
     assert.equal(request.headers.get('x-mcp-client-name'), PROBE_CLIENT);
     assert.equal(request.headers.get('x-mcp-client-version'), PROBE_VERSION);
+    const userAgent = request.headers.get('user-agent');
+    if (request.url.startsWith('https://www.bestprice.gr/item/')) {
+      assert.equal(userAgent, DOCUMENT_USER_AGENT);
+      assert.match(request.headers.get('accept') ?? '', /text\/html/u);
+    } else {
+      assert.equal(userAgent, `${PROBE_CLIENT}/${PROBE_VERSION}`);
+    }
     requests.push({ url: request.url, method: request.method });
     const headers = { 'content-type': 'application/json', 'x-bestprice-revision': REVISION };
     if (request.url.endsWith('/healthz')) {
