@@ -1,5 +1,5 @@
 /** Opt-in, bounded synthetic search/route diagnostic. Never follows a merchant redirect. */
-import { writeFileSync } from 'node:fs';
+import { appendFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
@@ -203,6 +203,12 @@ export async function runShopperOutcomes({ fetchImpl = globalThis.fetch } = {}) 
             document = new URL(page.headers.get('location'), ORIGIN).href;
             continue;
           }
+          // GitHub-hosted runners are blocked by the storefront edge. A 303 to the
+          // matching product already proved the route; 403 and 429 are that block.
+          if (route.status === 303 && route.targetMatches === true && [403, 429].includes(page.status)) {
+            route.warning = 'EDGE_BLOCKED_FROM_CI';
+            break;
+          }
           requireValue(page.status === 200, 'DOCUMENT_NOT_OK');
           const html = await page.text();
           const canonical = (html.match(/<link\b[^>]*>/giu) ?? [])
@@ -212,17 +218,19 @@ export async function runShopperOutcomes({ fetchImpl = globalThis.fetch } = {}) 
           route.passed = true;
           break;
         }
-        requireValue(route.passed, 'DOCUMENT_REDIRECT_LIMIT');
+        if (route.warning !== 'EDGE_BLOCKED_FROM_CI') requireValue(route.passed, 'DOCUMENT_REDIRECT_LIMIT');
       } catch (error) {
         route.failure = safeCode(error);
       }
     }
     await health();
+    const routeAccepted = route =>
+      route.passed === true || (route.warning === 'EDGE_BLOCKED_FROM_CI' && !route.failure);
     report.passed =
       report.cases.length === CASES.length &&
       report.cases.every(item => item.status === 'passed') &&
       report.routes.length === 3 &&
-      report.routes.every(item => item.passed);
+      report.routes.every(routeAccepted);
     report.reviewRequired = report.cases.filter(item => item.status === 'needs_review').length;
   } catch (error) {
     report.failure = safeCode(error);
@@ -235,12 +243,30 @@ export async function runShopperOutcomes({ fetchImpl = globalThis.fetch } = {}) 
   return report;
 }
 
+/** Job-summary text only. Product URLs and tokens stay out of it. */
+export function edgeBlockedSummary(report) {
+  const blocked = (report?.routes ?? []).filter(
+    route => route.warning === 'EDGE_BLOCKED_FROM_CI' && !route.failure,
+  );
+  if (blocked.length === 0) return '';
+  const statuses = blocked.map(route => route.documentStatus).join(', ');
+  return [
+    '### Product document blocked at the edge',
+    '',
+    `${blocked.length} of ${report.routes.length} signed routes returned 303 to the matching product. The document then answered ${statuses}.`,
+    'Recorded as EDGE_BLOCKED_FROM_CI. This is not a failure.',
+    '',
+  ].join('\n');
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   requireValue(process.argv.includes('--live'), 'EXPLICIT_LIVE_FLAG_REQUIRED');
   const output = process.argv[2];
   requireValue(output && output !== '--live', 'OUTPUT_PATH_REQUIRED');
   const report = await runShopperOutcomes();
   writeFileSync(output, `${JSON.stringify(report, null, 2)}\n`);
+  const summary = edgeBlockedSummary(report);
+  if (summary && process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
   console.log(
     JSON.stringify({
       passed: report.passed,

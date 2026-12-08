@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CASES, DOCUMENT_USER_AGENT, PROBE_CLIENT, PROBE_VERSION } from '../scripts/shopper-outcomes.js';
-import { runShopperOutcomes } from '../scripts/shopper-outcomes.mjs';
+import { edgeBlockedSummary, runShopperOutcomes } from '../scripts/shopper-outcomes.mjs';
 
 const REVISION = 'a'.repeat(40);
 const names = ['get_shopping_decision', 'search_products', 'compare_offers', 'get_price_history'];
@@ -33,6 +33,8 @@ function fixture({
   summaryLinks = true,
   malformed = false,
   opaque = false,
+  routeStatus = 302,
+  documentStatus = 200,
 } = {}) {
   const requests = [];
   const tokens = [];
@@ -60,7 +62,7 @@ function fixture({
         : null;
       const productId = new URL(request.url).pathname.split('/')[3];
       return new Response(null, {
-        status: 302,
+        status: routeStatus,
         headers: {
           location: merchantRedirect
             ? 'https://merchant.invalid/charge'
@@ -70,6 +72,7 @@ function fixture({
     }
     if (request.url.startsWith('https://www.bestprice.gr/item/')) {
       assert.equal(new URL(request.url).search, '');
+      if (documentStatus !== 200) return new Response('blocked', { status: documentStatus });
       return new Response(
         `<html><head><link rel="canonical" href="${request.url}"></head><body>Product</body></html>`,
       );
@@ -199,6 +202,71 @@ test('a catalog sentence without the landing token still opens the structured la
   assert.equal(report.passed, true, JSON.stringify(report.cases));
   assert.equal(report.routes.length, 3);
   assert.ok(report.routes.every(route => route.passed));
+});
+
+for (const documentStatus of [403, 429]) {
+  test(`a 303 to the matching product then document ${documentStatus} is an edge warning, not a failure`, async () => {
+    const report = await runShopperOutcomes(fixture({ routeStatus: 303, documentStatus }));
+    assert.equal(report.passed, true, JSON.stringify(report.routes));
+    assert.equal(report.routes.length, 3);
+    assert.ok(report.cases.every(item => item.status === 'passed' && item.failures.length === 0));
+    assert.ok(
+      report.routes.every(
+        route =>
+          route.status === 303 &&
+          route.targetMatches === true &&
+          route.documentStatus === documentStatus &&
+          route.passed === false &&
+          route.warning === 'EDGE_BLOCKED_FROM_CI' &&
+          route.failure === undefined,
+      ),
+    );
+    assert.equal(JSON.stringify(report).includes('"failure":"EDGE_BLOCKED_FROM_CI"'), false);
+    const summary = edgeBlockedSummary(report);
+    assert.match(summary, /EDGE_BLOCKED_FROM_CI/);
+    assert.match(summary, new RegExp(String(documentStatus)));
+    assert.equal(summary.includes('http'), false);
+  });
+}
+
+test('a non-303 route that is then blocked is still a failure', async () => {
+  const report = await runShopperOutcomes(fixture({ routeStatus: 302, documentStatus: 403 }));
+  assert.equal(report.passed, false);
+  assert.ok(report.routes.every(route => route.failure === 'DOCUMENT_NOT_OK' && route.warning === undefined));
+});
+
+test('a 303 to the matching product with any other document error still fails', async () => {
+  for (const documentStatus of [404, 500]) {
+    const report = await runShopperOutcomes(fixture({ routeStatus: 303, documentStatus }));
+    assert.equal(report.passed, false);
+    assert.ok(
+      report.routes.every(route => route.failure === 'DOCUMENT_NOT_OK' && route.warning === undefined),
+    );
+  }
+});
+
+test('a 303 that does not name the product still fails before the document is read', async () => {
+  const harness = fixture({ routeStatus: 303, merchantRedirect: true, documentStatus: 403 });
+  const report = await runShopperOutcomes(harness);
+  assert.equal(report.passed, false);
+  assert.ok(report.routes.every(route => route.failure === 'SIGNED_ROUTE_ORIGIN'));
+  assert.equal(
+    harness.requests.some(request => request.url.includes('/item/')),
+    false,
+  );
+});
+
+test('a route that does not redirect still fails', async () => {
+  const report = await runShopperOutcomes(fixture({ routeStatus: 200, documentStatus: 403 }));
+  assert.equal(report.passed, false);
+  assert.ok(report.routes.every(route => route.failure === 'SIGNED_ROUTE_NOT_REDIRECT' && !route.warning));
+});
+
+test('a 303 to the matching product still passes when the document is readable', async () => {
+  const report = await runShopperOutcomes(fixture({ routeStatus: 303 }));
+  assert.equal(report.passed, true, JSON.stringify(report.routes));
+  assert.ok(report.routes.every(route => route.passed === true && route.warning === undefined));
+  assert.equal(edgeBlockedSummary(report), '');
 });
 
 test('opaque landings are followed only to the matching grouped product document', async () => {
