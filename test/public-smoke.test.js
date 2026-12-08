@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PUBLIC_TOOLS } from '../scripts/public-contracts.js';
-import { runPublicSmoke } from '../scripts/public-smoke.mjs';
+import { DECISION_PROBE, runPublicSmoke } from '../scripts/public-smoke.mjs';
 
 const REVISION = 'a'.repeat(40);
 const SENTINEL = 'synthetic-sensitive-value-never-in-report';
@@ -110,6 +110,12 @@ function fixture(alter = () => {}) {
     },
   };
 }
+
+test('the decision probe names a model under the item budget it enforces', () => {
+  assert.match(DECISION_PROBE.message, /Sony WH-1000XM5/u);
+  assert.match(DECISION_PROBE.message, /600/);
+  assert.equal(DECISION_PROBE.maxItemCents, 60_000);
+});
 
 test('both transport lanes perform all four tools and emit no catalog or request data', async () => {
   const mock = fixture();

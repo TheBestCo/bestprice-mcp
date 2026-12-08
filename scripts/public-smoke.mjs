@@ -11,6 +11,11 @@ const ENDPOINT = 'https://mcp.bestprice.gr/mcp';
 const HEALTH = 'https://mcp.bestprice.gr/healthz';
 const CANARY_NAME = 'bestprice-release-canary';
 const CANARY_VERSION = '1.0.0';
+/** An open laptop brief now returns clarification. Name a model under the same item ceiling. */
+export const DECISION_PROBE = Object.freeze({
+  message: 'Θέλω Sony WH-1000XM5 έως 600 ευρώ',
+  maxItemCents: 60_000,
+});
 const MAX_BYTES = 2_000_000;
 const MAX_REQUESTS = 40;
 const ensure = (condition, code) => {
@@ -234,11 +239,11 @@ export async function runPublicSmoke({
         const productId = search.products[0].product_id;
         await call('compare_offers', { product_id: productId, postal_code: '11527', limit: 4 });
         await call('get_price_history', { product_id: productId, period_days: 180 });
-        const decision = await call('get_shopping_decision', { message: 'Laptop για σχολή έως 600 €' });
+        const decision = await call('get_shopping_decision', { message: DECISION_PROBE.message });
         const winner = decision.products.find(
           product => product.product_id === decision.recommended_product_id,
         );
-        ensure(cents(winner.price_from) <= 60_000, 'DECISION_ITEM_BUDGET_BREACH');
+        ensure(cents(winner.price_from) <= DECISION_PROBE.maxItemCents, 'DECISION_ITEM_BUDGET_BREACH');
         result.passed = true;
       } catch (error) {
         result.failure = safeFailure(error);
