@@ -24,7 +24,10 @@ const check = (condition, code) => {
 };
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const LEGACY_LANDING = /^\/agent\/r\/v1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$/u;
-const OPAQUE_LANDING = /^\/agent\/r\/(\d{10})\/([A-Za-z0-9_-]{86})$/u;
+const OPAQUE_LANDING = /^\/agent\/r\/(\d{10})\/([A-Za-z0-9_-]{1,128})$/u;
+const LANDING_FIXED_BYTES = 43;
+const LANDING_TAG_BYTES = 16;
+const LANDING_CLIENT_SLUG = /^[a-z0-9][a-z0-9_-]{0,31}$/u;
 
 function groupedProductId(value) {
   if (!/^\d{10}$/u.test(value)) return false;
@@ -32,16 +35,28 @@ function groupedProductId(value) {
   return id >= 2147483648 && id <= 4294967295;
 }
 
-/** 86 unpadded base64url characters are exactly one 64-byte landing token. */
+/**
+ * v2 landing token from agent-commerce landing-link.js:
+ * format byte 2, tool index 0-4, 16-byte jti, 16-byte sid, iat, lifetime,
+ * one client-length byte, that many ASCII slug bytes, then a 16-byte tag.
+ * A 5-character client is 64 bytes / 86 characters. `bestprice_canary` is
+ * 16 characters, 75 bytes / 100 characters. The base64 prefix is not stable:
+ * it also depends on the random jti.
+ */
 function canonicalOpaqueToken(token) {
-  if (!/^[A-Za-z0-9_-]{86}$/u.test(token)) return false;
+  if (!/^[A-Za-z0-9_-]{1,128}$/u.test(token)) return false;
   const bytes = Buffer.from(token, 'base64url');
-  return bytes.length === 64 && bytes.toString('base64url') === token;
+  if (bytes.toString('base64url') !== token || bytes[0] !== 2) return false;
+  const clientLength = bytes[LANDING_FIXED_BYTES - 1];
+  if (bytes.length !== LANDING_FIXED_BYTES + clientLength + LANDING_TAG_BYTES) return false;
+  if (bytes[1] > 4) return false;
+  const client = bytes.subarray(LANDING_FIXED_BYTES, LANDING_FIXED_BYTES + clientLength).toString('ascii');
+  return LANDING_CLIENT_SLUG.test(client);
 }
 
 /**
  * Reviewed BestPrice product landings only.
- * `legacy` is v1.<claims>.<signature>. `opaque` is /agent/r/<grouped id>/<64-byte token>.
+ * `legacy` is v1.<claims>.<signature>. `opaque` is the v2 /agent/r/<grouped id>/<token>.
  * Returns null for every other https URL, including query strings and non-www hosts.
  */
 export function classifyBestPriceLanding(value) {

@@ -65,7 +65,14 @@ function fixture(alter = () => {}) {
       assert.equal(new URL(request.url).hostname, 'mcp.bestprice.gr');
       const body = request.method === 'POST' ? await request.json() : null;
       const lane = request.headers.get('accept') === 'application/json' ? 'json' : 'dual';
-      requests.push({ url: request.url, method: request.method, body, lane });
+      requests.push({
+        url: request.url,
+        method: request.method,
+        body,
+        lane,
+        clientName: request.headers.get('x-mcp-client-name'),
+        clientVersion: request.headers.get('x-mcp-client-version'),
+      });
       const headers = { 'x-bestprice-revision': REVISION, 'content-type': 'application/json' };
       let status = 200;
       let output;
@@ -124,6 +131,11 @@ test('both transport lanes perform all four tools and emit no catalog or request
   for (const request of mock.requests.filter(request => request.body?.method === 'tools/call')) {
     assert.equal(request.body.params._meta?.progressToken, undefined);
   }
+  assert.ok(
+    mock.requests.every(
+      request => request.clientName === 'bestprice-release-canary' && request.clientVersion === '1.0.0',
+    ),
+  );
 });
 
 test('the other transport is still examined after a genuine JSON-only negotiation failure', async () => {

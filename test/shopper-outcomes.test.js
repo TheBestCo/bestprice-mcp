@@ -184,7 +184,13 @@ test('untrusted URLs cannot reach foreign, merchant, short-id or query-action de
 });
 
 test('an opaque landing is eligible only when its grouped id is the product id', () => {
-  const token = Buffer.alloc(64, 9).toString('base64url');
+  const clientBytes = Buffer.from('bestprice_canary', 'ascii');
+  const payload = Buffer.alloc(43 + clientBytes.length, 4);
+  payload[0] = 2;
+  payload[1] = 1;
+  payload[42] = clientBytes.length;
+  clientBytes.copy(payload, 43);
+  const token = Buffer.concat([payload, Buffer.alloc(16, 8)]).toString('base64url');
   const item = product({
     bestprice_url: `https://www.bestprice.gr/agent/r/${ID}/${token}`,
   });

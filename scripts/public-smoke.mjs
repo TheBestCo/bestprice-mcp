@@ -9,6 +9,8 @@ import { cents, createToolVerifier, IntegrityError } from './public-contracts.js
 
 const ENDPOINT = 'https://mcp.bestprice.gr/mcp';
 const HEALTH = 'https://mcp.bestprice.gr/healthz';
+const CANARY_NAME = 'bestprice-release-canary';
+const CANARY_VERSION = '1.0.0';
 const MAX_BYTES = 2_000_000;
 const MAX_REQUESTS = 40;
 const ensure = (condition, code) => {
@@ -115,6 +117,11 @@ export async function runPublicSmoke({
     ensure(report.requests.length < MAX_REQUESTS, 'REQUEST_BUDGET_EXCEEDED');
     const source = new Request(input, init);
     const headers = new Headers(source.headers);
+    // tools/call does not repeat initialize clientInfo. Without these headers the
+    // server treats the Node user-agent as an unidentified script and answers 429.
+    headers.set('user-agent', `${CANARY_NAME}/${CANARY_VERSION}`);
+    headers.set('x-mcp-client-name', CANARY_NAME);
+    headers.set('x-mcp-client-version', CANARY_VERSION);
     if (source.method === 'POST' && lane === 'json') headers.set('accept', 'application/json');
     const signals = [controller.signal, source.signal];
     const attempt = new AbortController();
@@ -175,7 +182,7 @@ export async function runPublicSmoke({
       checkTime();
       const result = { lane, passed: false, steps: [] };
       report.lanes.push(result);
-      const client = new Client({ name: 'bestprice-release-canary', version: '1.0.0' });
+      const client = new Client({ name: CANARY_NAME, version: CANARY_VERSION });
       const transport = new StreamableHTTPClientTransport(new URL(ENDPOINT), {
         fetch: (input, init) => request(input, init, lane),
         reconnectionOptions: {

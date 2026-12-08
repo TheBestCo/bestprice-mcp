@@ -219,22 +219,58 @@ for (const change of [
     assert.throws(() => verifyPublicLinks({ products: [{ bestprice_url: change(signed) }] }), IntegrityError);
   });
 }
-const opaqueToken = Buffer.alloc(64, 7).toString('base64url');
+function landingToken({ client, tool = 1, fill = 3 }) {
+  const clientBytes = Buffer.from(client, 'ascii');
+  const payload = Buffer.alloc(43 + clientBytes.length, fill);
+  payload[0] = 2;
+  payload[1] = tool;
+  payload[42] = clientBytes.length;
+  clientBytes.copy(payload, 43);
+  return Buffer.concat([payload, Buffer.alloc(16, 9)]).toString('base64url');
+}
 const opaqueId = '2162499899';
-const opaqueLanding = `https://www.bestprice.gr/agent/r/${opaqueId}/${opaqueToken}`;
+const canaryToken = landingToken({ client: 'bestprice_canary' });
+const shortToken = landingToken({ client: 'codex', fill: 5 });
+const opaqueLanding = `https://www.bestprice.gr/agent/r/${opaqueId}/${canaryToken}`;
 
-test('the current opaque product landing is a grouped id plus one 64-byte token', () => {
+test('v2 landings accept the canary token and a shorter client token, and nothing else', () => {
+  assert.equal(canaryToken.length, 100);
+  assert.equal(shortToken.length, 86);
+  assert.equal(Buffer.from(canaryToken, 'base64url')[0], 2);
   assert.equal(classifyBestPriceLanding(opaqueLanding)?.kind, 'opaque');
   assert.equal(classifyBestPriceLanding(opaqueLanding)?.productId, opaqueId);
+  assert.equal(
+    classifyBestPriceLanding(`https://www.bestprice.gr/agent/r/${opaqueId}/${shortToken}`)?.kind,
+    'opaque',
+  );
   assert.doesNotThrow(() => verifyPublicLinks({ products: [{ bestprice_url: opaqueLanding }] }));
+  const unstructured = Buffer.alloc(64, 7).toString('base64url');
+  const wrongFormat = landingToken({ client: 'bestprice_canary' });
+  const wrongBytes = Buffer.from(wrongFormat, 'base64url');
+  wrongBytes[0] = 1;
+  const wrongTool = Buffer.from(landingToken({ client: 'codex' }), 'base64url');
+  wrongTool[1] = 5;
+  const liedLength = Buffer.from(landingToken({ client: 'codex' }), 'base64url');
+  liedLength[42] = 16;
+  for (const token of [
+    unstructured,
+    wrongBytes.toString('base64url'),
+    wrongTool.toString('base64url'),
+    liedLength.toString('base64url'),
+    canaryToken.slice(0, 99),
+    'A'.repeat(128),
+  ]) {
+    fails(
+      () => verifyPublicLinks({ bestprice_url: `https://www.bestprice.gr/agent/r/${opaqueId}/${token}` }),
+      'UNAPPROVED_PUBLIC_URL',
+    );
+  }
   for (const url of [
     opaqueLanding.replace('www.bestprice.gr', 'bestprice.gr'),
     opaqueLanding.replace('www.bestprice.gr', 'www.bestprice.gr.attacker.example'),
     `${opaqueLanding}?bpref=mcp`,
     opaqueLanding.replace(opaqueId, '15016251'),
     opaqueLanding.replace(opaqueId, '2147483647'),
-    opaqueLanding.replace(opaqueToken, 'a'.repeat(86)),
-    opaqueLanding.replace(opaqueToken, opaqueToken.slice(0, 85)),
     `https://www.bestprice.gr/en/mcp`,
     `https://www.bestprice.gr/item/${opaqueId}/product.html`,
   ]) {

@@ -99,7 +99,15 @@ function fixture({
         exp: now + 600,
       };
       const token = opaque
-        ? Buffer.alloc(64, index + 3).toString('base64url')
+        ? (() => {
+            const clientBytes = Buffer.from('bestprice_canary', 'ascii');
+            const payload = Buffer.alloc(43 + clientBytes.length, index + 3);
+            payload[0] = 2;
+            payload[1] = 1;
+            payload[42] = clientBytes.length;
+            clientBytes.copy(payload, 43);
+            return Buffer.concat([payload, Buffer.alloc(16, 6)]).toString('base64url');
+          })()
         : `v1.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.${'x'.repeat(43)}`;
       tokens.push(token);
       const product = {
