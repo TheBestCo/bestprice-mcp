@@ -23,6 +23,43 @@ const requireValue = (condition, code) => {
 const safeCode = error =>
   /^[A-Z][A-Z0-9_]{1,64}$/u.test(error?.message ?? '') ? error.message : 'SCHEMA_OR_TRANSPORT_FAILURE';
 
+const scrubErrorText = value =>
+  String(value ?? '')
+    .replace(/https?:\/\/\S+/giu, '[url]')
+    .replace(/\b[A-Za-z0-9_-]{24,}\b/gu, '[token]')
+    .trim()
+    .slice(0, 160);
+
+/** Safe diagnostic for a thrown route error. Never keeps a URL, token, or stack. */
+export function describeRouteError(error) {
+  const cause = error?.cause;
+  const described = {
+    name: scrubErrorText(error?.name || 'Error').slice(0, 40) || 'Error',
+    message: scrubErrorText(error?.message),
+  };
+  if (cause && typeof cause === 'object') {
+    const label = cause.code || cause.name;
+    if (label) described.cause = scrubErrorText(label).slice(0, 48);
+  }
+  return described;
+}
+
+function routeFailureCode(error) {
+  const coded = safeCode(error);
+  if (coded !== 'SCHEMA_OR_TRANSPORT_FAILURE') return coded;
+  const described = describeRouteError(error);
+  if (
+    described.name === 'TimeoutError' ||
+    described.name === 'AbortError' ||
+    ['UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT', 'ABORT_ERR'].includes(
+      described.cause,
+    )
+  ) {
+    return 'STOREFRONT_TIMEOUT';
+  }
+  return coded;
+}
+
 async function bodyText(response, signal) {
   if (!response.body) return '';
   const reader = response.body.getReader();
@@ -99,7 +136,13 @@ export async function runShopperOutcomes({ fetchImpl = globalThis.fetch } = {}) 
       method: source.method,
     };
     report.requests.push(entry);
-    const response = await fetchImpl(source, { headers, signal, redirect: 'manual' });
+    let response;
+    try {
+      response = await fetchImpl(source, { headers, signal, redirect: 'manual' });
+    } catch (error) {
+      entry.error = describeRouteError(error);
+      throw error;
+    }
     entry.status = response.status;
     if (isMcp && response.ok) {
       const revision = response.headers.get('x-bestprice-revision');
@@ -110,7 +153,23 @@ export async function runShopperOutcomes({ fetchImpl = globalThis.fetch } = {}) 
     }
     // The SDK owns its optional session event stream and closes it with the client.
     if (url === ENDPOINT && source.method === 'GET') return response;
-    const text = await bodyText(response, signal);
+    // A redirect is complete once its status and Location are known. Reading a
+    // stalled body would hide that status behind a timeout.
+    if ([301, 302, 303, 307, 308].includes(response.status)) {
+      await response.body?.cancel().catch(() => {});
+      const copied = new Headers(response.headers);
+      copied.delete('content-encoding');
+      copied.delete('content-length');
+      return new Response(null, { status: response.status, headers: copied });
+    }
+    let text;
+    try {
+      text = await bodyText(response, signal);
+    } catch (error) {
+      entry.error = describeRouteError(error);
+      error.status = response.status;
+      throw error;
+    }
     const copied = new Headers(response.headers);
     copied.delete('content-encoding');
     copied.delete('content-length');
@@ -220,7 +279,9 @@ export async function runShopperOutcomes({ fetchImpl = globalThis.fetch } = {}) 
         }
         if (route.warning !== 'EDGE_BLOCKED_FROM_CI') requireValue(route.passed, 'DOCUMENT_REDIRECT_LIMIT');
       } catch (error) {
-        route.failure = safeCode(error);
+        route.failure = routeFailureCode(error);
+        route.error = describeRouteError(error);
+        if (route.status == null && Number.isInteger(error?.status)) route.status = error.status;
       }
     }
     await health();
@@ -241,6 +302,21 @@ export async function runShopperOutcomes({ fetchImpl = globalThis.fetch } = {}) 
     report.finishedAt = new Date().toISOString();
   }
   return report;
+}
+
+/** Job-summary lines for route throws. Messages are already scrubbed. */
+export function routeProblemSummary(report) {
+  const problems = (report?.routes ?? []).filter(route => route.failure && route.error);
+  if (problems.length === 0) return '';
+  const lines = ['### Route errors', ''];
+  for (const route of problems) {
+    const cause = route.error.cause ? ` cause ${route.error.cause}` : '';
+    lines.push(
+      `- ${route.productId}: ${route.failure} (${route.error.name}: ${route.error.message}${cause})`,
+    );
+  }
+  lines.push('');
+  return lines.join('\n');
 }
 
 /** Job-summary text only. Product URLs and tokens stay out of it. */
@@ -265,7 +341,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   requireValue(output && output !== '--live', 'OUTPUT_PATH_REQUIRED');
   const report = await runShopperOutcomes();
   writeFileSync(output, `${JSON.stringify(report, null, 2)}\n`);
-  const summary = edgeBlockedSummary(report);
+  const summary = `${edgeBlockedSummary(report)}${routeProblemSummary(report)}`;
   if (summary && process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
   console.log(
     JSON.stringify({
