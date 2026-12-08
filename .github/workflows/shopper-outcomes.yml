@@ -15,7 +15,8 @@ concurrency:
 
 jobs:
   observe:
-    if: github.repository == 'TheBestCo/bestprice-mcp' && github.ref == 'refs/heads/main'
+    # Push runs only from main. A manual dispatch may target the branch that contains the checker.
+    if: github.repository == 'TheBestCo/bestprice-mcp' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:

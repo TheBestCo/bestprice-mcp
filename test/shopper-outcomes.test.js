@@ -97,9 +97,12 @@ for (const price of [null, false, '250', NaN, Infinity, -1, 300.01]) {
   });
 }
 
-test('a URL present only in the structured JSON is not a clickable summary link', () => {
-  const actual = inspect(result(undefined, {}, 'Sony WH-1000XM5 Black χωρίς μεταφορικά'));
-  assert.ok(actual.failures.includes('SUMMARY_LINK_MISSING_OR_DUPLICATE'));
+test('the catalog sentence can name the product without repeating the signed landing', () => {
+  const actual = inspect(
+    result(undefined, {}, '1 προϊόν. Η τιμή είναι τιμή καταλόγου χωρίς μεταφορικά. Sony WH-1000XM5, 250€.'),
+  );
+  assert.equal(actual.status, 'passed');
+  assert.equal(actual.links.length, 1);
 });
 
 test('repeated and misplaced summary URLs are rejected', () => {
@@ -110,12 +113,11 @@ test('repeated and misplaced summary URLs are rejected', () => {
   assert.ok(inspect(result([item], {}, misplaced)).failures.includes('SUMMARY_PRODUCT_LINK_PAIRING'));
 });
 
-test('missing variant, shipping disclosure and broadening notice cannot silently pass', () => {
+test('missing shipping disclosure and broadening notice cannot silently pass', () => {
   const item = product();
   const actual = inspect(
     result([item], { search_mode: 'broadened_category' }, `${item.title}\n${item.bestprice_url}`),
   );
-  assert.ok(actual.failures.includes('SUMMARY_VARIANT_MISSING'));
   assert.ok(actual.failures.includes('SHIPPING_DISCLOSURE_MISSING'));
   assert.ok(actual.failures.includes('BROADENING_NOT_DISCLOSED'));
 });
@@ -179,6 +181,29 @@ test('untrusted URLs cannot reach foreign, merchant, short-id or query-action de
     assert.equal(isProductDocument(url, ID), false);
   }
   assert.equal(isProductDocument(`https://www.bestprice.gr/item/${ID}/product.html`, ID), true);
+});
+
+test('an opaque landing is eligible only when its grouped id is the product id', () => {
+  const token = Buffer.alloc(64, 9).toString('base64url');
+  const item = product({
+    bestprice_url: `https://www.bestprice.gr/agent/r/${ID}/${token}`,
+  });
+  const link = inspectSyntheticLink(item, NOW);
+  assert.equal(link.productId, ID);
+  assert.equal(link.path, null);
+  assert.equal(link.url, item.bestprice_url);
+  const inspected = inspect(result([item]));
+  assert.equal(inspected.status, 'passed');
+  assert.equal(inspected.links[0].path, null);
+  assert.throws(() =>
+    inspectSyntheticLink(product({ bestprice_url: item.bestprice_url.replace(ID, '2162499900') }), NOW),
+  );
+  assert.throws(() =>
+    inspectSyntheticLink(
+      product({ bestprice_url: `https://www.bestprice.gr/agent/r/${ID}/${token}?bpref=mcp` }),
+      NOW,
+    ),
+  );
 });
 
 test('only the internal link handles carry tokens; retained case fields omit them', () => {

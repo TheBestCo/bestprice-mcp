@@ -23,6 +23,56 @@ const check = (condition, code) => {
   if (!condition) throw new IntegrityError(code);
 };
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const LEGACY_LANDING = /^\/agent\/r\/v1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$/u;
+const OPAQUE_LANDING = /^\/agent\/r\/(\d{10})\/([A-Za-z0-9_-]{86})$/u;
+
+function groupedProductId(value) {
+  if (!/^\d{10}$/u.test(value)) return false;
+  const id = Number(value);
+  return id >= 2147483648 && id <= 4294967295;
+}
+
+/** 86 unpadded base64url characters are exactly one 64-byte landing token. */
+function canonicalOpaqueToken(token) {
+  if (!/^[A-Za-z0-9_-]{86}$/u.test(token)) return false;
+  const bytes = Buffer.from(token, 'base64url');
+  return bytes.length === 64 && bytes.toString('base64url') === token;
+}
+
+/**
+ * Reviewed BestPrice product landings only.
+ * `legacy` is v1.<claims>.<signature>. `opaque` is /agent/r/<grouped id>/<64-byte token>.
+ * Returns null for every other https URL, including query strings and non-www hosts.
+ */
+export function classifyBestPriceLanding(value) {
+  const url = value instanceof URL ? value : new URL(value);
+  if (
+    url.protocol !== 'https:' ||
+    url.hostname !== 'www.bestprice.gr' ||
+    url.username ||
+    url.password ||
+    url.port ||
+    url.hash ||
+    url.search
+  ) {
+    return null;
+  }
+  if (LEGACY_LANDING.test(url.pathname)) return { kind: 'legacy' };
+  const match = OPAQUE_LANDING.exec(url.pathname);
+  if (match && groupedProductId(match[1]) && canonicalOpaqueToken(match[2])) {
+    return { kind: 'opaque', productId: match[1] };
+  }
+  return null;
+}
+
+/** Merchant terms are not BestPrice landings and cannot use a first-party host. */
+function isExternalPolicyUrl(url) {
+  if (url.href.length > 2048) return false;
+  const host = url.hostname.toLowerCase();
+  if (!/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/u.test(host)) return false;
+  if (host.split('.').some(label => label === 'bestprice' || label === 'pstatic')) return false;
+  return !/(?:^|\.)(?:bestprice\.gr|pstatic\.gr)$/u.test(host);
+}
 
 export function cents(value) {
   check(typeof value === 'number' && Number.isFinite(value) && value >= 0, 'INVALID_MONEY');
@@ -92,7 +142,7 @@ export function verifyMirror(result, toolName) {
 
 export function verifyPublicLinks(output) {
   const seen = new Set();
-  const visit = value => {
+  const visit = (value, parentKey = '') => {
     if (!value || typeof value !== 'object') return;
     check(!seen.has(value), 'CYCLIC_OUTPUT');
     seen.add(value);
@@ -109,10 +159,7 @@ export function verifyPublicLinks(output) {
           'UNSAFE_PUBLIC_URL',
         );
         const allowed =
-          (key === 'bestprice_url' &&
-            url.hostname === 'www.bestprice.gr' &&
-            !url.search &&
-            /^\/agent\/r\/v1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$/u.test(url.pathname)) ||
+          (key === 'bestprice_url' && classifyBestPriceLanding(url) !== null) ||
           (key === 'image_url' && url.hostname === 'abpcdn.pstatic.gr') ||
           (key === 'merchant_logo_url' &&
             url.hostname === 'orig-bpcdn.pstatic.gr' &&
@@ -121,9 +168,10 @@ export function verifyPublicLinks(output) {
           (key === 'merchant_logo_raster_url' &&
             url.hostname === 'orig-bpcdn.pstatic.gr' &&
             !url.search &&
-            /^\/bpmerchants\/logo_[0-9]+\.png$/u.test(url.pathname));
+            /^\/bpmerchants\/logo_[0-9]+\.png$/u.test(url.pathname)) ||
+          (parentKey === 'return_policy' && key === 'url' && isExternalPolicyUrl(url));
         check(allowed, 'UNAPPROVED_PUBLIC_URL');
-      } else visit(child);
+      } else visit(child, key);
     }
     seen.delete(value);
   };

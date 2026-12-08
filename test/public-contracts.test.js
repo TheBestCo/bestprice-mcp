@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   cents,
+  classifyBestPriceLanding,
   createToolVerifier,
   IntegrityError,
   PUBLIC_TOOLS,
@@ -218,6 +219,58 @@ for (const change of [
     assert.throws(() => verifyPublicLinks({ products: [{ bestprice_url: change(signed) }] }), IntegrityError);
   });
 }
+const opaqueToken = Buffer.alloc(64, 7).toString('base64url');
+const opaqueId = '2162499899';
+const opaqueLanding = `https://www.bestprice.gr/agent/r/${opaqueId}/${opaqueToken}`;
+
+test('the current opaque product landing is a grouped id plus one 64-byte token', () => {
+  assert.equal(classifyBestPriceLanding(opaqueLanding)?.kind, 'opaque');
+  assert.equal(classifyBestPriceLanding(opaqueLanding)?.productId, opaqueId);
+  assert.doesNotThrow(() => verifyPublicLinks({ products: [{ bestprice_url: opaqueLanding }] }));
+  for (const url of [
+    opaqueLanding.replace('www.bestprice.gr', 'bestprice.gr'),
+    opaqueLanding.replace('www.bestprice.gr', 'www.bestprice.gr.attacker.example'),
+    `${opaqueLanding}?bpref=mcp`,
+    opaqueLanding.replace(opaqueId, '15016251'),
+    opaqueLanding.replace(opaqueId, '2147483647'),
+    opaqueLanding.replace(opaqueToken, 'a'.repeat(86)),
+    opaqueLanding.replace(opaqueToken, opaqueToken.slice(0, 85)),
+    `https://www.bestprice.gr/en/mcp`,
+    `https://www.bestprice.gr/item/${opaqueId}/product.html`,
+  ]) {
+    fails(() => verifyPublicLinks({ bestprice_url: url }), 'UNAPPROVED_PUBLIC_URL');
+  }
+});
+
+test('merchant return terms are external https links and cannot impersonate BestPrice', () => {
+  assert.doesNotThrow(() =>
+    verifyPublicLinks({
+      offers: [
+        {
+          return_policy: {
+            url: 'https://www.hellasphone.gr/index.php?route=information/information&information_id=12',
+          },
+        },
+      ],
+    }),
+  );
+  assert.doesNotThrow(() => verifyPublicLinks({ return_policy: { url: 'https://mobilehub.gr/tos/' } }));
+  assert.doesNotThrow(() => verifyPublicLinks({ return_policy: { url: 'https://shop.example/item' } }));
+  for (const url of [
+    'https://www.bestprice.gr/policies/terms',
+    'https://www.bestprice.gr.attacker.example/tos/',
+    'https://orig-bpcdn.pstatic.gr/bpmerchants/123.svg',
+    'https://127.0.0.1/tos/',
+    'https://localhost/tos/',
+    'https://merchant.example/tos/#fragment',
+    'http://shop.example/terms',
+  ]) {
+    assert.throws(() => verifyPublicLinks({ return_policy: { url } }), IntegrityError);
+  }
+  fails(() => verifyPublicLinks({ merchant_url: 'https://mobilehub.gr/tos/' }), 'UNAPPROVED_PUBLIC_URL');
+  fails(() => verifyPublicLinks({ url: 'https://mobilehub.gr/tos/' }), 'UNAPPROVED_PUBLIC_URL');
+});
+
 test('approved landing/CDN links pass without ever requesting them', () => {
   verifyPublicLinks({
     products: [

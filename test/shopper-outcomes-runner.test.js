@@ -32,6 +32,7 @@ function fixture({
   empty = false,
   summaryLinks = true,
   malformed = false,
+  opaque = false,
 } = {}) {
   const requests = [];
   const tokens = [];
@@ -47,13 +48,16 @@ function fixture({
     }
     if (request.url.startsWith('https://www.bestprice.gr/agent/r/')) {
       const token = request.url.split('/').at(-1);
-      const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
+      const claims = token.includes('.')
+        ? JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString())
+        : null;
+      const productId = new URL(request.url).pathname.split('/')[3];
       return new Response(null, {
         status: 302,
         headers: {
           location: merchantRedirect
             ? 'https://merchant.invalid/charge'
-            : `https://www.bestprice.gr/item/${claims.product_path}.html?bpref=mcp`,
+            : `https://www.bestprice.gr/item/${claims ? claims.product_path : `${productId}/product`}.html?bpref=mcp`,
         },
       });
     }
@@ -94,14 +98,18 @@ function fixture({
         iat: now,
         exp: now + 600,
       };
-      const token = `v1.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.${'x'.repeat(43)}`;
+      const token = opaque
+        ? Buffer.alloc(64, index + 3).toString('base64url')
+        : `v1.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.${'x'.repeat(43)}`;
       tokens.push(token);
       const product = {
         product_id: `bp_${id}`,
         title: titles[index],
         variant: 'Black',
         price_from: 50,
-        bestprice_url: `https://www.bestprice.gr/agent/r/${token}`,
+        bestprice_url: opaque
+          ? `https://www.bestprice.gr/agent/r/${id}/${token}`
+          : `https://www.bestprice.gr/agent/r/${token}`,
       };
       const value = {
         currency: 'EUR',
@@ -170,12 +178,22 @@ test('empty required searches cannot produce a green run or generated navigation
   assert.equal(report.reviewRequired, 2);
 });
 
-test('JSON-only links fail the human-readable summary check', async () => {
+test('a catalog sentence without the landing token still opens the structured landing', async () => {
   const harness = fixture({ summaryLinks: false });
   const report = await runShopperOutcomes(harness);
-  assert.equal(report.passed, false);
-  assert.equal(report.routes.length, 0);
-  assert.ok(report.cases.every(item => item.failures.includes('SUMMARY_LINK_MISSING_OR_DUPLICATE')));
+  assert.equal(report.passed, true, JSON.stringify(report.cases));
+  assert.equal(report.routes.length, 3);
+  assert.ok(report.routes.every(route => route.passed));
+});
+
+test('opaque landings are followed only to the matching grouped product document', async () => {
+  const harness = fixture({ opaque: true });
+  const report = await runShopperOutcomes(harness);
+  assert.equal(report.passed, true, JSON.stringify(report.cases));
+  assert.equal(report.routes.length, 3);
+  assert.ok(report.routes.every(route => route.passed && route.targetMatches));
+  assert.equal(harness.requests.filter(request => request.url.includes('/agent/r/')).length, 3);
+  for (const token of harness.tokens) assert.equal(JSON.stringify(report).includes(token), false);
 });
 
 test('malformed transport output is retained as failure without payload leakage', async () => {
