@@ -106,8 +106,9 @@ jobs:
               report.cases.push({ id, arguments: args, requested_query: text(value.requested_query), interpreted_query: text(value.interpreted_query), applied_filters: { price_min: value.applied_filters?.price_min ?? null, price_max: value.applied_filters?.price_max ?? null }, total_matches: value.total_matches, products: value.products.map(p => ({ product_id: p.product_id, title: text(p.title), variant: text(p.variant), price_from: p.price_from })) });
             }
             report.completed = report.cases.length === 4;
-          } catch {
-            report.failure = 'OBSERVATION_FAILED';
+          } catch (error) {
+            const code = error?.code || error?.message;
+            report.failure = /^[A-Z][A-Z0-9_]{1,64}$/u.test(String(code ?? '')) ? code : 'OBSERVATION_FAILED';
           } finally {
             controller.abort();
             await client?.close().catch(() => {});
