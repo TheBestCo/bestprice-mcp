@@ -2,7 +2,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CASES, DOCUMENT_USER_AGENT, PROBE_CLIENT, PROBE_VERSION } from '../scripts/shopper-outcomes.js';
-import { edgeBlockedSummary, runShopperOutcomes } from '../scripts/shopper-outcomes.mjs';
+import {
+  describeRouteError,
+  edgeBlockedSummary,
+  routeProblemSummary,
+  runShopperOutcomes,
+} from '../scripts/shopper-outcomes.mjs';
 
 const REVISION = 'a'.repeat(40);
 const names = ['get_shopping_decision', 'search_products', 'compare_offers', 'get_price_history'];
@@ -35,6 +40,7 @@ function fixture({
   opaque = false,
   routeStatus = 302,
   documentStatus = 200,
+  routeThrow = null,
 } = {}) {
   const requests = [];
   const tokens = [];
@@ -56,6 +62,7 @@ function fixture({
       return Response.json({ ok: true, disabled: false, revision: REVISION }, { headers });
     }
     if (request.url.startsWith('https://www.bestprice.gr/agent/r/')) {
+      if (routeThrow) throw routeThrow;
       const token = request.url.split('/').at(-1);
       const claims = token.includes('.')
         ? JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString())
@@ -254,6 +261,31 @@ test('a 303 that does not name the product still fails before the document is re
     harness.requests.some(request => request.url.includes('/item/')),
     false,
   );
+});
+
+test('a storefront timeout keeps a scrubbed message instead of an opaque code', async () => {
+  const secret = `https://www.bestprice.gr/agent/r/2157591869/${'A'.repeat(40)}`;
+  const error = new Error(`The operation was aborted due to timeout ${secret}`);
+  error.name = 'TimeoutError';
+  error.cause = { code: 'UND_ERR_CONNECT_TIMEOUT', message: secret };
+  const report = await runShopperOutcomes(fixture({ routeThrow: error }));
+  assert.equal(report.passed, false);
+  assert.ok(
+    report.routes.every(route => route.failure === 'STOREFRONT_TIMEOUT' && route.status === undefined),
+  );
+  const summary = routeProblemSummary(report);
+  assert.match(summary, /STOREFRONT_TIMEOUT/);
+  assert.match(summary, /aborted due to timeout/);
+  assert.equal(summary.includes('bestprice.gr'), false);
+  assert.equal(summary.includes('A'.repeat(24)), false);
+  for (const route of report.routes) {
+    assert.equal(route.error.name, 'TimeoutError');
+    assert.equal(route.error.cause, 'UND_ERR_CONNECT_TIMEOUT');
+    assert.equal(JSON.stringify(route.error).includes('http'), false);
+  }
+  const described = describeRouteError(error);
+  assert.equal(described.message.includes('[url]'), true);
+  assert.equal(described.message.includes('A'.repeat(24)), false);
 });
 
 test('a route that does not redirect still fails', async () => {
