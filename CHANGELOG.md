@@ -14,6 +14,7 @@ in `server.json`; see the Versioning section of the README.
 
 ### Changed
 
+- Claude Code install docs lead with `claude mcp add --web bestprice-shopping https://mcp.bestprice.gr/mcp` (paid plans; the flag shipped in 2.1.335) and `/plugin install TheBestCo/bestprice-mcp` (typed in a 2.1.337 session; this repository's marketplace lists one root plugin). The marketplace add plus `bestprice-shopping@bestprice`, and `claude mcp add --transport http`, stay as fallbacks. The docs recommend Claude Code 2.1.336 or later because that release fixed a delay of up to 25 seconds before tools appear from HTTP MCP servers whose change-notification stream is never acknowledged.
 - The Gemini CLI extension name is `BestPrice`, which is the gallery card title. The install URL and the MCP server id stay `bestprice-shopping`.
 - Live shopping skills no longer route unpublished price-drop subscriptions or account linking. Historical price questions stay on `get_price_history`: BestPrice does not provide forecasts or target prices.
 - The BestPrice app for ChatGPT is available at <https://chatgpt.com/plugins/plugin_asdk_app_6ad82ceb86108191ac9cd6b08197aabd>. Display name BestPrice. The previous directory app was removed.

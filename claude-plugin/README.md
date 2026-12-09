@@ -11,10 +11,23 @@ The plugin has no hooks, commands, agents, scripts, or local code, and it instal
 
 ## Install
 
-In Claude Code, install it from the BestPrice marketplace in this repository:
+In a Claude Code terminal session on version 2.1.337 or later, type `/plugin install`, then paste the repository address. Pasting the whole line reports `Marketplace "" not found`. The marketplace lists one plugin, `bestprice-shopping` (display name BestPrice), at the repository root. This folder is a slim copy of that root plugin.
 
+```text
+/plugin install TheBestCo/bestprice-mcp
 ```
+
+Fallback, from the BestPrice marketplace in this repository:
+
+```text
 /plugin install bestprice-shopping --marketplace TheBestCo/bestprice-mcp
+```
+
+Or from the shell:
+
+```sh
+claude plugin marketplace add TheBestCo/bestprice-mcp
+claude plugin install bestprice-shopping@bestprice
 ```
 
 ## Tools
