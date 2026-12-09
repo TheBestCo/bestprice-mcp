@@ -38,11 +38,41 @@ Claude.ai, Claude Desktop, and Claude Code:
 
 Or paste the URL yourself under **Customize > Connectors > Add custom connector**. Team and Enterprise workspaces need an owner to add it under **Organization settings > Connectors**.
 
-Claude Code:
+Claude Code 2.1.336 or later.
+[v2.1.336](https://github.com/anthropics/claude-code/releases/tag/v2.1.336)
+fixed a delay of up to 25 seconds before tools appear from HTTP MCP servers whose
+change-notification stream is never acknowledged.
+
+Paid plans, from the terminal. The flag shipped in
+[v2.1.335](https://github.com/anthropics/claude-code/releases/tag/v2.1.335).
+[Claude Code's MCP docs](https://code.claude.com/docs/en/mcp) require a claude.ai
+login and v2.1.330 or later on Pro, Max, or Ultra, or v2.1.332 or later on Team
+or Enterprise. The name is the server slug `bestprice-shopping`. On the claude.ai
+form, the display name is BestPrice.
+
+```sh
+claude mcp add --web bestprice-shopping https://mcp.bestprice.gr/mcp
+```
+
+Plugin, inside a Claude Code session on
+[v2.1.337](https://github.com/anthropics/claude-code/releases/tag/v2.1.337)
+or later. Type `/plugin install`, then paste the address. Pasting the whole line
+reports `Marketplace "" not found`. This repository's marketplace lists one
+plugin, `bestprice-shopping` (display name BestPrice), at the repository root.
+[Install from a git address](https://code.claude.com/docs/en/plugins/install).
+
+```text
+/plugin install TheBestCo/bestprice-mcp
+```
+
+Fallback:
 
 ```sh
 claude mcp add --transport http bestprice-shopping https://mcp.bestprice.gr/mcp
 claude mcp get bestprice-shopping
+
+claude plugin marketplace add TheBestCo/bestprice-mcp
+claude plugin install bestprice-shopping@bestprice
 ```
 
 Project config, from [`.mcp.json`](../.mcp.json):

@@ -95,27 +95,55 @@ Official references: [Antigravity plugins](https://antigravity.google/docs/plugi
 
 ## Claude
 
-Claude Code can add the same repository as a marketplace:
+Use Claude Code 2.1.336 or later.
+[v2.1.336](https://github.com/anthropics/claude-code/releases/tag/v2.1.336)
+fixed a delay of up to 25 seconds before tools appear from HTTP MCP servers whose
+change-notification stream is never acknowledged.
+
+On a paid plan, add the hosted server as a claude.ai connector from the terminal.
+The command shipped in
+[v2.1.335](https://github.com/anthropics/claude-code/releases/tag/v2.1.335).
+[Claude Code's MCP docs](https://code.claude.com/docs/en/mcp) require a claude.ai
+login and v2.1.330 or later on Pro, Max, or Ultra, or v2.1.332 or later on Team
+or Enterprise. The name is the server slug `bestprice-shopping`. On the claude.ai
+form, the display name is BestPrice.
+
+```sh
+claude mcp add --web bestprice-shopping https://mcp.bestprice.gr/mcp
+```
+
+In a Claude Code terminal session on
+[v2.1.337](https://github.com/anthropics/claude-code/releases/tag/v2.1.337)
+or later, install the plugin from this repository. Type `/plugin install`, then
+paste the address. Pasting the whole line reports `Marketplace "" not found`.
+`.claude-plugin/marketplace.json` lists one plugin, `bestprice-shopping`
+(display name BestPrice), with `"source": "."`, so the plugin root is this
+repository: `.claude-plugin/plugin.json`, `.mcp.json`, and
+`skills/bestprice-shopping/SKILL.md`.
+[Install from a git address](https://code.claude.com/docs/en/plugins/install)
+also accepts `https://github.com/TheBestCo/bestprice-mcp` and
+`git@github.com:TheBestCo/bestprice-mcp.git`.
+
+```text
+/plugin install TheBestCo/bestprice-mcp
+```
+
+Fallback: add the marketplace, then install the plugin, or add the server to
+Claude Code's own configuration and verify it.
 
 ```sh
 claude plugin marketplace add TheBestCo/bestprice-mcp
 claude plugin install bestprice-shopping@bestprice
+
+claude mcp add --transport http bestprice-shopping \
+  https://mcp.bestprice.gr/mcp
+claude mcp get bestprice-shopping
 ```
-
-
 
 This repository also packages one provider-neutral Skill at `skills/bestprice-shopping/SKILL.md` plus `.claude-plugin/plugin.json` and the existing `.mcp.json`. Claude can therefore use the same semantic routing guidance alongside the BestPrice MCP instead of treating the server as a raw bag of tools.
 
 [Connect BestPrice to Claude](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=BestPrice&connectorUrl=https%3A%2F%2Fmcp.bestprice.gr%2Fmcp),
 then review and add the prefilled public endpoint.
-
-For Claude Code, add and verify the same remote server from a terminal:
-
-```sh
-claude mcp add --transport http bestprice-shopping \
-  https://mcp.bestprice.gr/mcp
-claude mcp get bestprice-shopping
-```
 
 The repository's [`.mcp.json`](../.mcp.json) contains the equivalent
 project-scoped configuration. Claude discovers the live tool inventory from
@@ -137,7 +165,11 @@ and an Owner, Primary Owner, or delegated Directory role. An individual account
 can connect and test BestPrice, but cannot submit it to the directory.
 
 Official references: [Claude custom connectors](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp),
-[Claude Code MCP](https://docs.anthropic.com/en/docs/claude-code/mcp),
+[Claude Code MCP](https://code.claude.com/docs/en/mcp),
+[Install from a git address](https://code.claude.com/docs/en/plugins/install),
+[Claude Code v2.1.335](https://github.com/anthropics/claude-code/releases/tag/v2.1.335),
+[Claude Code v2.1.336](https://github.com/anthropics/claude-code/releases/tag/v2.1.336),
+[Claude Code v2.1.337](https://github.com/anthropics/claude-code/releases/tag/v2.1.337),
 [Connectors Directory submission](https://claude.com/docs/connectors/building/submission).
 
 ## Perplexity
