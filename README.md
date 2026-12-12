@@ -277,6 +277,11 @@ development, run `node stdio.mjs`. It accepts two environment variables:
 [Glama](https://glama.ai/mcp/servers/TheBestCo/bestprice-mcp) and similar hosts. It is
 not an install command and it does not download or execute a remote package.
 
+The bridge identifies itself at startup. For subsequent requests to the default
+BestPrice endpoint, it forwards the local app's declared name and version when
+they fit the supported header format. Custom endpoints keep the bridge identity.
+The bridge passes through matching JSON-RPC rate-limit errors without retrying the call.
+
 This package is private. It is not published to npm under `bestprice-mcp` or any scoped name.
 There is no registry package to install or to run with npx. A directory that shows an npm
 install for version 1.2.7 is repeating a stale crawler inference; that version is not in the

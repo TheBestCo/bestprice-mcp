@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { createBridge } from '../src/bridge.js';
+import { createBridge, DEFAULT_REMOTE_URL } from '../src/bridge.js';
 import { startFakeRemote } from './helpers/fake-remote.js';
 
 const URL = 'https://remote.test/mcp';
@@ -30,6 +30,45 @@ async function hostFor(t, options) {
   await bridge.start(bridgeSide);
   await host.connect(hostSide);
   return { bridge, host };
+}
+
+for (const [label, code, matching] of [
+  ['daily limit', -32031, true],
+  ['short-term limit', -32029, true],
+  ['unrelated request id', -32031, false],
+]) {
+  test(`HTTP 429 relays only matching JSON-RPC errors without replay for ${label}`, async t => {
+    const remote = await remoteFor(t);
+    const data = { code: 'LIMIT' };
+    let calls = 0;
+    const { host } = await hostFor(t, {
+      remoteUrl: DEFAULT_REMOTE_URL,
+      fetch: async (input, init) => {
+        const { body } = await readMessage(input, init);
+        if (body?.method !== 'tools/call') return remote.fetch(input, init);
+        calls += 1;
+        return Response.json(
+          {
+            jsonrpc: '2.0',
+            id: matching ? body.id : 'other',
+            error: { code, message: 'Please retry later.', data },
+          },
+          { status: 429 },
+        );
+      },
+    });
+    await assert.rejects(host.callTool({ name: 'echo', arguments: { text: 'once' } }), error => {
+      assert.equal(error.code, matching ? code : -32603);
+      if (matching) {
+        assert.deepEqual(error.data, data);
+        assert.equal(error.message, `MCP error ${code}: Please retry later.`);
+      } else {
+        assert.doesNotMatch(error.message, /Please retry later/u);
+      }
+      return true;
+    });
+    assert.equal(calls, 1);
+  });
 }
 
 for (const [name, body] of [

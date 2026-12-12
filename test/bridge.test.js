@@ -22,11 +22,17 @@ afterEach(async () => {
 });
 
 /** Starts a bridge against `fetch` and connects a host client to it through an in-memory transport. */
-async function connectHost({ fetch, timeoutMs, log } = {}) {
-  const bridge = createBridge({ remoteUrl: REMOTE_URL, fetch, timeoutMs, log });
+async function connectHost({
+  fetch,
+  timeoutMs,
+  log,
+  remoteUrl = REMOTE_URL,
+  info = { name: 'host', version: '0.0.0' },
+} = {}) {
+  const bridge = createBridge({ remoteUrl, fetch, timeoutMs, log });
   const [hostSide, bridgeSide] = InMemoryTransport.createLinkedPair();
   const server = await bridge.start(bridgeSide);
-  const host = new Client({ name: 'host', version: '0.0.0' });
+  const host = new Client(info);
   await host.connect(hostSide);
   cleanups.push(() => Promise.allSettled([host.close(), bridge.close()]));
   return { bridge, host, server };
@@ -72,6 +78,47 @@ describe('bridge', () => {
     assert.deepEqual(BRIDGE_INFO, { name: 'bestprice-mcp-stdio', version: pkg.version });
     assert.deepEqual(remote.server.getClientVersion(), BRIDGE_INFO);
   });
+
+  it('keeps the bridge handshake and attributes BestPrice requests to the actual local app', async () => {
+    const remote = await withRemote();
+    const info = { name: 'Example Host', version: '1.2.3-beta', title: 'Private title' };
+    const { host } = await connectHost({ remoteUrl: DEFAULT_REMOTE_URL, fetch: remote.fetch, info });
+    await host.listTools();
+    await host.callTool({ name: 'echo', arguments: { text: 'γεια' } });
+    assert.deepEqual(remote.server.getClientVersion(), BRIDGE_INFO);
+    const attributed = [];
+    for (const request of remote.requests) {
+      const method = request.method === 'POST' && (await request.clone().json()).method;
+      const name = request.headers.get('x-mcp-client-name');
+      if (!['tools/list', 'tools/call'].includes(method)) {
+        assert.equal(name, null);
+        continue;
+      }
+      attributed.push(method);
+      assert.equal(name, info.name);
+      assert.equal(request.headers.get('x-mcp-client-version'), info.version);
+      assert.equal(JSON.stringify([...request.headers]).includes(info.title), false);
+      assert.ok(request.headers.get('mcp-session-id'));
+    }
+    assert.deepEqual(attributed, ['tools/list', 'tools/call']);
+  });
+
+  for (const [label, remoteUrl, name, version, expected] of [
+    ['custom endpoint', REMOTE_URL, 'Local App', '1.0', null],
+    ['email', DEFAULT_REMOTE_URL, 'person@example.com', '1.0', null],
+    ['oversize name', DEFAULT_REMOTE_URL, 'x'.repeat(81), '1.0', null],
+    ['control characters', DEFAULT_REMOTE_URL, 'host\r\nbad: header', '1.0', null],
+    ['invalid version', DEFAULT_REMOTE_URL, 'Local App', 'x\nbad', 'Local App'],
+  ]) {
+    it(`limits forwarded host metadata for ${label}`, async () => {
+      const remote = await withRemote();
+      const { host } = await connectHost({ remoteUrl, fetch: remote.fetch, info: { name, version } });
+      await host.listTools();
+      const headers = remote.requests.filter(r => r.method === 'POST').at(-1).headers;
+      assert.equal(headers.get('x-mcp-client-name'), expected);
+      assert.equal(headers.get('x-mcp-client-version'), null);
+    });
+  }
 
   it('forwards the remote server info, instructions, and capabilities at initialize', async () => {
     const remote = await withRemote({ withPrompts: true });

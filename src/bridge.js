@@ -19,6 +19,7 @@ import {
   CallToolRequestSchema,
   CallToolResultSchema,
   ErrorCode,
+  isJSONRPCErrorResponse,
   ListToolsRequestSchema,
   McpError,
   ResultSchema,
@@ -34,6 +35,34 @@ const wireRequestScope = new AsyncLocalStorage();
 export const DEFAULT_REMOTE_URL = 'https://mcp.bestprice.gr/mcp';
 export const DEFAULT_TIMEOUT_MS = 60_000;
 export const BRIDGE_INFO = Object.freeze({ name: 'bestprice-mcp-stdio', version: pkg.version });
+
+// The local app initializes after the bridge negotiates upstream. Stateless tool calls
+// need its declared product identity on each request. Keep custom servers and the
+// upstream handshake unchanged and never send the app's title, URLs or capabilities.
+function appHeaders(headers, info) {
+  if (!info?.name || !/^[a-zA-Z0-9][a-zA-Z0-9 ._+-]{0,79}$/u.test(info.name)) return headers;
+  const attributed = new Headers(headers);
+  attributed.set('X-MCP-Client-Name', info.name);
+  if (info.version && /^[a-zA-Z0-9][a-zA-Z0-9._+-]{0,31}$/u.test(info.version)) {
+    attributed.set('X-MCP-Client-Version', info.version);
+  }
+  return attributed;
+}
+
+// The SDK wraps non-2xx bodies as transport errors. Keep the gateway's rate-limit
+// code and data only when its JSON-RPC envelope belongs to this request.
+async function relayRateLimit(response, id) {
+  if (response.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase() === 'application/json') {
+    const body = await response.json().catch(() => null);
+    if (isJSONRPCErrorResponse(body) && body.id === id && !Object.hasOwn(body, 'result')) {
+      const { code, message, data } = body.error;
+      throw new McpError(code, message, data);
+    }
+  } else {
+    response.body?.cancel().catch(() => {});
+  }
+  throw new StreamableHTTPError(429, 'Too many requests');
+}
 
 const MAX_TIMEOUT_MS = 2_147_483_647;
 const validateTimeout = timeoutMs => {
@@ -163,7 +192,13 @@ export function createBridge({
         : undefined;
     const signal = lifetime ? AbortSignal.any([init.signal, lifetime].filter(Boolean)) : init.signal;
     signal?.throwIfAborted();
-    const response = await (fetch ?? globalThis.fetch)(input, { ...init, signal });
+    const hostRequest =
+      ownedRequest &&
+      message?.id != null &&
+      url.href === DEFAULT_REMOTE_URL &&
+      String(input) === DEFAULT_REMOTE_URL;
+    const headers = hostRequest ? appHeaders(init.headers, server?.getClientVersion()) : init.headers;
+    const response = await (fetch ?? globalThis.fetch)(input, { ...init, headers, signal });
     if (signal?.aborted) {
       // Even an injected fetch that resolves after cancellation must not retain a late body.
       try {
@@ -173,7 +208,7 @@ export function createBridge({
       }
       throw signal.reason;
     }
-    return validateUtf8Response(response, {
+    const checked = validateUtf8Response(response, {
       onFailure: error => {
         // The SDK logs POST-SSE read failures without rejecting the pending request.
         // Fail only the owning invocation; never reset/replay a healthy shared session.
@@ -184,6 +219,8 @@ export function createBridge({
         }
       },
     });
+    if (hostRequest && checked.status === 429) return relayRateLimit(checked, message.id);
+    return checked;
   };
   const wireOwner = {};
   const requestOptions = { timeout: timeoutMs };
