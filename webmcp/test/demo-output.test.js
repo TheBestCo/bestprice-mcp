@@ -760,6 +760,81 @@ describe('demo results against the published output schemas', () => {
     }
   });
 
+  it('continues a decision with only the new answer and keeps unrelated requests independent', async () => {
+    const { call } = recorder(createDemoAdapter());
+    const ask = args => call('get_shopping_decision', args);
+    const question = await ask({ message: 'What can I buy?', max_price_eur: 750, postal_code: '10431' });
+    assert.equal(question.clarifications[0].question, question.clarifying_question);
+    assert.ok(question.clarifications[0].choices.includes('Any phone'));
+    assert.match(question.follow_up_ref, /^[a-f0-9]{32}$/u);
+    assert.equal('request_state' in question, false);
+
+    const other = await ask({ message: 'Under 300 €' });
+    const answer = await ask({ message: 'κινητό', follow_up_ref: question.follow_up_ref });
+    assert.equal(answer.recommended.product_id, '2159922965');
+    assert.equal(answer.recommended.offer.delivered_total_eur, 689);
+    assert.notEqual(answer.follow_up_ref, question.follow_up_ref);
+    assert.equal(
+      (await ask({ message: 'Any phone', follow_up_ref: other.follow_up_ref })).outcome,
+      'no_match',
+    );
+    const changed = await ask({
+      message: 'Actually',
+      max_price_eur: 684.99,
+      follow_up_ref: answer.follow_up_ref,
+    });
+    assert.equal(changed.outcome, 'no_match');
+    assert.match(changed.summary, /684\.99/u);
+    const fresh = await ask({ message: 'Any phone' });
+    assert.equal(fresh.recommended.product_id, '2159919913');
+    assert.equal(fresh.recommended.offer, undefined);
+  });
+
+  it('refuses foreign, expired, evicted and previous-page references and requires an explicit skip', async t => {
+    const adapter = createDemoAdapter();
+    const { call } = recorder(adapter);
+    const ask = args => call('get_shopping_decision', { message: 'Anything?', ...args });
+    const first = await ask({});
+    const skip = { follow_up_ref: first.follow_up_ref, skip_clarification: true };
+    assert.equal((await ask(skip)).outcome, 'no_match');
+    const other = recorder(createDemoAdapter());
+    assert.equal(
+      (await other.call('get_shopping_decision', { message: 'A phone', ...skip })).reason,
+      'invalid_argument',
+    );
+    const pick = await ask({ message: 'Any phone' });
+    for (const bad of [
+      { skip_clarification: true },
+      { ...skip, skip_clarification: 'false' },
+      { ...skip, follow_up_ref: pick.follow_up_ref },
+      { follow_up_ref: 'bad' },
+    ]) {
+      assert.equal((await ask(bad)).reason, 'invalid_argument');
+    }
+    for (let i = 0; i < 8; i++) await ask({});
+    assert.equal((await ask(skip)).reason, 'invalid_argument');
+    const beforeMove = await ask({});
+    adapter.setPage('listing');
+    assert.equal((await ask({ follow_up_ref: beforeMove.follow_up_ref })).reason, 'invalid_argument');
+    const current = await ask({});
+    const future = Date.now() + 600_000;
+    t.mock.method(Date, 'now', () => future);
+    assert.equal((await ask({ follow_up_ref: current.follow_up_ref })).reason, 'invalid_argument');
+  });
+
+  it('passes validated page references and the latest reply to an injected decision host', async () => {
+    const requests = [];
+    const adapter = createDemoAdapter(undefined, { decide: request => requests.push(request) });
+    const ref = 'a'.repeat(32);
+    await adapter.execute('get_shopping_decision', {
+      message: 'Skip',
+      follow_up_ref: ref,
+      skip_clarification: true,
+    });
+    await adapter.execute('get_shopping_decision', { message: 'Skip', follow_up_ref: 'wrong' });
+    assert.deepEqual(requests, [{ message: 'Skip', followUpRef: ref, skipClarification: true }]);
+  });
+
   it('lets a host answer get_shopping_decision instead of the fixture, with the validated request', async () => {
     const requests = [];
     const answer = {

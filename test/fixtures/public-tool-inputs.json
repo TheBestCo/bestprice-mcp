@@ -1,6 +1,6 @@
 {
-  "observed_at": "2026-11-03T19:27:45.771Z",
-  "gateway_revision": "09e5da3d51e82e1954356f7b7a56d2858f7f4f50",
+  "observed_at": "2026-12-12T03:34:06.844Z",
+  "gateway_revision": "25d1bbf8c8124cf73c90559fae8961ad6d1aca7c",
   "tools": [
     {
       "name": "get_shopping_decision",
@@ -17,6 +17,11 @@
             "description": "Optional Greek delivery postcode (five digits, 10000 to 85999) supplied by the user. It is required for basket plans; without it, shipping and delivered totals remain unknown.",
             "type": "string",
             "pattern": "^(?:[1-7][0-9]{4}|8[0-5][0-9]{3})$"
+          },
+          "request_state": {
+            "description": "Return the previous signed request_state unchanged for a follow-up; send only the new shopper message.",
+            "type": "string",
+            "maxLength": 65536
           },
           "skip_clarification": {
             "description": "Set true only when the shopper chooses Skip on an opening clarification. Mandatory criteria are still enforced.",

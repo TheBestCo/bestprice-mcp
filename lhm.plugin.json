@@ -40,6 +40,11 @@
             "type": "string",
             "pattern": "^(?:[1-7][0-9]{4}|8[0-5][0-9]{3})$"
           },
+          "request_state": {
+            "description": "Return the previous signed request_state unchanged for a follow-up; send only the new shopper message.",
+            "type": "string",
+            "maxLength": 65536
+          },
           "skip_clarification": {
             "description": "Set true only when the shopper chooses Skip on an opening clarification. Mandatory criteria are still enforced.",
             "type": "boolean"

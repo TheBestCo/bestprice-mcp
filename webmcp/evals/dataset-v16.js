@@ -36,8 +36,8 @@ import { V15_PATH } from './dataset-v15.js';
 export const DATASET_V16_VERSION = '16.0.0';
 /* The contract this dataset grades, and the storefront release of it. */
 export const DATASET_V16_CONTRACT = '2.6';
-/* Later contracts this dataset grades unchanged: their argument rules are 2.6's. */
-export const DATASET_V16_ALSO_GRADES = Object.freeze(['2.8']);
+/* Later contracts with the same first-turn grading rules. */
+export const DATASET_V16_ALSO_GRADES = Object.freeze(['2.8', '2.9', '2.10']);
 export const DATASET_V16_SOURCE = '762f0a4bc7';
 export const V16_PATH = fileURLToPath(new URL('./natural-language-cases.v16.json', import.meta.url));
 
@@ -50,6 +50,11 @@ export const CONTRACT_2_5_ADDED_READS = Object.freeze(['get_comparison', 'get_sh
 /** One tool's argument rules in one case: an admitted extra read may not use the argument that acts. */
 export const caseArgumentRules = (tool, expectedTools) => {
   const generated = argumentRules(TOOL_DEFINITIONS[tool]);
+  // These cases all start on a fresh page. An existing decision reference is never available.
+  if (tool === 'get_shopping_decision') {
+    delete generated.follow_up_ref;
+    delete generated.skip_clarification;
+  }
   const flag = READ_ONLY_UNLESS[tool];
   if (flag && !expectedTools.includes(tool) && generated[flag]) {
     generated[flag] = { ...generated[flag], enum: [false] };

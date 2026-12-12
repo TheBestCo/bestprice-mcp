@@ -30,6 +30,7 @@ async function post(body, accept = 'application/json') {
       'content-type': 'application/json',
       accept,
       'user-agent': USER_AGENT,
+      'X-MCP-Client-Name': 'bestprice-release-canary',
     },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(20_000),
@@ -41,7 +42,9 @@ async function post(body, accept = 'application/json') {
   } catch {
     json = null;
   }
-  return { status: response.status, contentType: response.headers.get('content-type') ?? '', json, text };
+  if (json?.jsonrpc !== '2.0' || json.id !== body.id)
+    fail(`No matching JSON-RPC response for ${body.method}`);
+  return { status: response.status, json };
 }
 
 let health;
@@ -93,6 +96,15 @@ for (const tool of listed.json?.result?.tools ?? []) {
   }
 }
 
+const decisionInput = listed.json.result.tools.find(t => t.name === 'get_shopping_decision').inputSchema;
+if (
+  decisionInput.properties.request_state?.type !== 'string' ||
+  decisionInput.properties.skip_clarification?.type !== 'boolean' ||
+  decisionInput.properties.history
+) {
+  fail('Unexpected shopping follow-up inputs');
+}
+
 const search = await post({
   jsonrpc: '2.0',
   id: 3,
@@ -107,6 +119,44 @@ if (
   products.length < 1
 ) {
   fail(`search_products status ${search.status} isError ${search.json?.result?.isError ?? '?'}`);
+}
+
+// Explicit opt-in because a live recommendation consumes a Shopping Brain request.
+if (process.argv.includes('--shopping-reply')) {
+  const decide = async (id, args) => {
+    const { status, json } = await post({
+      jsonrpc: '2.0',
+      id,
+      method: 'tools/call',
+      params: { name: 'get_shopping_decision', arguments: args },
+    });
+    const data = json.result?.structuredContent;
+    if (status !== 200 || json.result?.isError || !data) fail(`Shopping decision failed at step ${id}`);
+    return data;
+  };
+  const question = await decide(4, { message: 'Θέλω να αγοράσω laptop. Τι προτείνεις;' });
+  if (
+    question.outcome !== 'clarification' ||
+    !question.clarifications?.some(item => item.question) ||
+    typeof question.request_state !== 'string' ||
+    !question.request_state.trim()
+  ) {
+    fail('The laptop request needs a question and a continuation');
+  }
+  const answer = await decide(5, {
+    message: 'Σπουδές και γραφείο, έως 600 ευρώ',
+    request_state: question.request_state,
+  });
+  const pick = answer.products?.find(item => item.product_id === answer.recommended_product_id);
+  if (
+    answer.outcome !== 'recommendation' ||
+    !Number.isFinite(pick?.price_from) ||
+    pick.price_from <= 0 ||
+    pick.price_from > 600
+  ) {
+    fail('The reply needs a recommendation within the stated item budget');
+  }
+  console.log('live-smoke: shopping reply within budget');
 }
 
 if (!process.exitCode) {

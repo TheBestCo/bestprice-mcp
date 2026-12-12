@@ -322,7 +322,7 @@ const DECISION_NEXT_STEPS = {
   comparison:
     'Tell the shopper how the compared products differ and which one fits; relay each bestprice_url verbatim. open_product opens one in this tab by product_id.',
   clarification:
-    'Ask the shopper clarifying_question, then call get_shopping_decision again with their answer added to message.',
+    'Ask the shopper the questions together. Pass only their new answer in message with follow_up_ref.',
   /* Contract 2.6: a no_match names no products (no catalog_candidates) and points at the search. */
   no_match:
     'Tell the shopper nothing matched every requirement; search_bestprice finds products by name for a broader look.',
@@ -697,16 +697,35 @@ const matching = query => {
 };
 
 /** The fixture's answer to a shopping question: the same shape the storefront projects the Brain into. */
-function decideFromFixture({ message, postalCode }) {
+function decideFromFixture({ message, postalCode, followUpRef, skipClarification }, turns) {
+  const now = Date.now();
+  for (const [ref, turn] of turns) {
+    if (turn.expires <= now) turns.delete(ref);
+  }
+  const prior = turns.get(followUpRef);
+  if (followUpRef && !prior) {
+    return {
+      ...fail('This follow_up_ref is unavailable on this page. Start a fresh request.'),
+      reason: 'invalid_argument',
+    };
+  }
+  if (skipClarification && prior?.outcome !== 'clarification') {
+    return { ...fail('Only a clarification can be skipped.'), reason: 'invalid_argument' };
+  }
   const words = normalize(message);
-  const named = PRODUCTS.filter(product =>
+  const matches = PRODUCTS.filter(product =>
     PRODUCT_WORDS[product.product_id].some(value => words.includes(value)),
   );
-  const onTopic = named.length > 0 || CATEGORY_WORDS.some(value => words.includes(value));
-  const budgetMatch =
-    /(\d{2,5})(?:[.,]\d+)?\s*(?:€|ευρω|eur)/u.exec(words) ??
-    /(?:εως|μεχρι|κατω απο|under|below|up to|max)\s*(\d{2,5})/u.exec(words);
-  const budget = budgetMatch ? Number(budgetMatch[1]) : null;
+  const category = CATEGORY_WORDS.some(value => words.includes(value));
+  const named = matches.length || category ? matches : (prior?.named ?? []);
+  const onTopic = named.length > 0 || category || prior?.onTopic;
+  // A structured budget is appended to the request, so the last figure wins.
+  const amounts = [...words.matchAll(/(\d{1,8}(?:[.,]\d{1,2})?)\s*(?:€|ευρω|eur)/gu)];
+  const amount =
+    amounts.at(-1)?.[1] ??
+    /(?:εως|μεχρι|κατω απο|under|below|up to|max)\s*(\d{1,8}(?:[.,]\d{1,2})?)/u.exec(words)?.[1];
+  const budget = amount ? Number(amount.replace(',', '.')) : (prior?.budget ?? null);
+  postalCode ??= prior?.postalCode;
   /* Contract 1.9: the page tools' numeric id, not the MCP server's bp_<id>. */
   const decisionProduct = product => ({
     product_id: product.product_id,
@@ -718,7 +737,13 @@ function decideFromFixture({ message, postalCode }) {
    * Contract 2.4: one result field, `outcome` (no `status`); 2.6: no catalog_candidates. */
   const decision = (outcome, fields) => {
     const { summary, next_step: nextStep, ...rest } = fields;
+    // Keep only fixture constraints in this adapter. Never retain shopper text in a transcript.
+    const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+    const ref = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+    if (turns.size >= 8) turns.delete(turns.keys().next().value);
+    turns.set(ref, { expires: now + 600_000, outcome, named, onTopic, budget, postalCode });
     return {
+      follow_up_ref: ref,
       ok: true,
       source: 'BestPrice Shopping Brain',
       outcome,
@@ -738,9 +763,18 @@ function decideFromFixture({ message, postalCode }) {
   };
 
   if (!onTopic) {
+    if (skipClarification) {
+      return decision('no_match', {
+        reason: 'category_unclear',
+        summary: 'This demo only covers phones. A product category is needed for a recommendation.',
+        next_step: DECISION_NEXT_STEPS.no_match,
+      });
+    }
+    const question = 'Which product are you shopping for? This demo catalog holds three phones.';
     return decision('clarification', {
       reason: 'category_unclear',
-      clarifying_question: 'Which product are you shopping for? This demo catalog holds three phones.',
+      clarifying_question: question,
+      clarifications: [{ question, choices: ['Any phone', ...PRODUCTS.map(product => product.title)] }],
       next_step: DECISION_NEXT_STEPS.clarification,
     });
   }
@@ -873,18 +907,32 @@ const readDecisionArguments = args => {
       error: `message, max_price_eur and must_have together must stay within ${MAX_MESSAGE_LENGTH} characters; shorten message.`,
     };
   }
-  if (args.postal_code === undefined) return { message };
+  const request = { message };
+  if (args.follow_up_ref !== undefined) {
+    if (typeof args.follow_up_ref !== 'string' || !/^[a-f0-9]{32}$/u.test(args.follow_up_ref)) {
+      return { error: 'Use the follow_up_ref returned on this page.' };
+    }
+    request.followUpRef = args.follow_up_ref;
+  }
+  if (args.skip_clarification !== undefined && typeof args.skip_clarification !== 'boolean') {
+    return { error: 'skip_clarification must be a boolean.' };
+  }
+  if (args.skip_clarification) {
+    if (!request.followUpRef) return { error: 'Skipping requires a follow_up_ref.' };
+    request.skipClarification = true;
+  }
+  if (args.postal_code === undefined) return request;
   const postalCode = typeof args.postal_code === 'string' ? args.postal_code.trim() : '';
   if (!POSTAL_CODE.test(postalCode)) {
     return { error: 'postal_code must be a five-digit Greek postcode from 10000 to 85999.' };
   }
-  return { message, postalCode };
+  return { ...request, postalCode };
 };
 
 /**
  * @param {(snapshot: object) => void} [onChange] called after every state change with the new snapshot.
  * @param {{
- *   decide?: (request: { message: string, postalCode?: string }, options?: { signal?: AbortSignal }) => unknown,
+ *   decide?: (request: { message: string, postalCode?: string, followUpRef?: string, skipClarification?: boolean }, options?: { signal?: AbortSignal }) => unknown,
  *   readDestination?: (url: string, state: object) => object,
  *   readPage?: (productId: string) => object | null,
  *   resultPageSize?: number,
@@ -906,7 +954,7 @@ const readDecisionArguments = args => {
 export function createDemoAdapter(
   onChange = () => {},
   {
-    decide = decideFromFixture,
+    decide,
     readDestination = (_url, state) => state,
     readPage = productId => PRODUCTS.find(row => row.product_id === productId) ?? null,
     resultPageSize,
@@ -915,6 +963,7 @@ export function createDemoAdapter(
     signedIn = false,
   } = {},
 ) {
+  const turns = new Map();
   const state = {
     page: 'home',
     query: '',
@@ -1178,11 +1227,12 @@ export function createDemoAdapter(
 
   const setPage = page => {
     if (!PAGES.includes(page)) throw new TypeError(`Unknown page: ${page}`);
-    state.page = page;
+    setPageQuietly(page);
     changed();
   };
   /* A move after an answer already reports the change (afterAnswer). */
   const setPageQuietly = page => {
+    turns.clear();
     state.page = page;
   };
 
@@ -1237,7 +1287,7 @@ export function createDemoAdapter(
               state: productState(product),
               move: () => {
                 state.activeProductId = product.product_id;
-                state.page = 'product';
+                setPageQuietly('product');
               },
             }
           : { unreadable: 'not_found', move: () => setPageQuietly('site') };
@@ -1254,7 +1304,7 @@ export function createDemoAdapter(
           move: () => {
             Object.assign(state, listing);
             state.pagesLoaded = 1;
-            state.page = 'listing';
+            setPageQuietly('listing');
           },
         };
       }
@@ -1371,7 +1421,7 @@ export function createDemoAdapter(
       const url = productUrl(product.product_id);
       const receipt = confirmThenMove(url, productState(product), () => {
         state.activeProductId = product.product_id;
-        state.page = 'product';
+        setPageQuietly('product');
       });
       if (receipt.outcome !== 'confirmed') {
         return {
@@ -1857,7 +1907,7 @@ export function createDemoAdapter(
     get_shopping_decision(args, options) {
       const request = readDecisionArguments(args);
       if (request.error) return { ...fail(request.error), reason: 'invalid_argument' };
-      return decide(request, options);
+      return decide ? decide(request, options) : decideFromFixture(request, turns);
     },
   };
 

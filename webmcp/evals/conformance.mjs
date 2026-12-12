@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import {
@@ -31,6 +32,11 @@ assert.deepEqual(compareSurfaces(source.surface, published), []);
  * contract version, tools in the same order, the same page lists, words and output schemas, and the
  * same inputs an agent validates against (its field descriptions keep the Node mirror's wording). */
 const { webmcp, registry } = renderStorefrontManifest(root);
+// A maintainer can include the gateway's published mirror without loading its services.
+if (process.argv[3]) {
+  const gateway = JSON.parse(readFileSync(resolve(process.argv[3]), 'utf8'));
+  assert.deepEqual(gateway, webmcp, 'gateway WebMCP inventory differs from the storefront');
+}
 assert.equal(webmcp.version, WEBMCP_CONTRACT_VERSION);
 assert.deepEqual(webmcp.toolNames, [...TOOL_NAMES]);
 assert.deepEqual(
@@ -68,9 +74,7 @@ for (const entry of webmcp.pages) {
 for (const tool of webmcp.tools)
   assert.equal(tool.version, `${WEBMCP_CONTRACT_VERSION}.0`, `${tool.name}.version`);
 
-/* The registry inventory (/.well-known/webmcp.json): the same tools in the same order, words and
- * schemas, and — since contract 2.1 — the scanner's `pages` hint: same-origin paths, placed after
- * `updated_at` and before `tools`, which webmcp.com reads to find pages beyond `/`. */
+/* The public registry and the page discovery document share the same tools. */
 assert.deepEqual(
   registry.tools.map(tool => tool.name),
   [...TOOL_NAMES],
@@ -91,16 +95,20 @@ assert.deepEqual(
   ),
   [],
 );
-const registryKeys = Object.keys(registry);
-assert.ok(Array.isArray(registry.pages) && registry.pages.length > 0, 'registry pages hint');
-for (const path of registry.pages)
-  assert.match(path, /^\/(?!\/)/u, `registry page ${path} is a same-origin path`);
-assert.equal(
-  registryKeys.indexOf('pages'),
-  registryKeys.indexOf('updated_at') + 1,
-  'pages right after updated_at',
-);
-assert.ok(registryKeys.indexOf('pages') < registryKeys.indexOf('tools'), 'pages before tools');
+assert.deepEqual(Object.keys(registry).sort(), [
+  'auth',
+  'manifest_version',
+  'origin',
+  'pricing',
+  'tools',
+  'updated_at',
+]);
+assert.equal(registry.updated_at, webmcp.updated_at);
+assert.equal(registry.origin, webmcp.origin);
+assert.deepEqual(registry.auth, { requires_login: false });
+assert.deepEqual(registry.pricing, { model: 'free' });
+assert.ok(Array.isArray(webmcp.scanPages) && webmcp.scanPages.length > 0, 'discovery scan paths');
+for (const path of webmcp.scanPages) assert.match(path, /^\/(?!\/)/u, 'same-origin scan path');
 
 console.log(
   `Contract ${webmcp.version}: all ${TOOL_NAMES.length} runtime, PHP discovery, registry and published contracts agree.`,

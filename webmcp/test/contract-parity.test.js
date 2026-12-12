@@ -300,10 +300,10 @@ describe('contract parity with the storefront', () => {
     );
 
     const hinted = structuredClone(published);
-    hinted.get_shopping_decision.annotations.consequentialHint = true;
+    hinted.get_shopping_decision.annotations.readOnlyHint = false;
     delete hinted.get_shopping_decision.annotations.untrustedContentHint;
     assert.deepEqual(compareSurfaces(fixture.surface, hinted, only), [
-      'get_shopping_decision.annotations.consequentialHint: true != false',
+      'get_shopping_decision.annotations.readOnlyHint: false != true',
       'get_shopping_decision.annotations.untrustedContentHint: missing from the published contract',
     ]);
 

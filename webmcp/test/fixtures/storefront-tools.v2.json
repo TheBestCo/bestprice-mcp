@@ -2,32 +2,32 @@
   "fixtureVersion": 2,
   "what": "The WebMCP tool surface the BestPrice.gr storefront registers, read from the source of truth in the bestprice.gr repository.",
   "sourceOfTruth": "bestprice.gr",
-  "sourceCommit": "0262f8c643edb68ed9cedad6dc35737d0c4102db",
-  "contractVersion": "2.8",
+  "sourceCommit": "62ebc34cb8c2048163a8811680c39c08a2e4523b",
+  "contractVersion": "2.10",
   "extractedFrom": [
     {
       "path": "extra/mcpDiscovery/webmcp-tools.json",
-      "sha256": "ff977acaad83133dd1a7c79dd456e86343e38bcc4c2b2cbe8e541d690b0e7ddc"
+      "sha256": "8fc9e7f7a056fdcee40aea68d257c3bb63c9ebc8a282f094a8b0f1f25ac1b3a4"
     },
     {
       "path": "pages/item/webmcp/tools.js",
-      "sha256": "f59809b2acda53e9971e50221fee55f52aa959bb087affc4e5baa66bb5f8b349"
+      "sha256": "df49cf2d44d3725e4af15e6368c20b42511733a70c9a6edf70b042c66d9994e6"
     },
     {
       "path": "pages/search/webmcp/tools.js",
-      "sha256": "1fd6c56e7ac90e7b5436cf4121ade79ea978369502c2f85bef73194464f57ebc"
+      "sha256": "8a2e7331880a2bc9c8bba237fca9f53bf5800e3e0c34c01c8ec28d2bb51c140c"
     },
     {
       "path": "pages/search/webmcp/shared-tools.js",
-      "sha256": "d76657a5023a5327a91b9db3fd98894dcd6e7f9b7983c1e734ecf6bb8d2893ac"
+      "sha256": "ecdca90a98a55eca151349e9324568f4a1cf904eefa938ad5bd1f50273dfb67e"
     },
     {
       "path": "js/modules/webmcp/search-tool.js",
-      "sha256": "dfd64025a3b03b3beaed686f6b1a3748f2e232214c37d3a0dd7b9789943bd642"
+      "sha256": "c2d01d9ed2142c326069cc2d452a199171f32671c6d03becc9d70338268885e3"
     },
     {
       "path": "js/modules/webmcp/shopping-decision-tool.js",
-      "sha256": "2105670e1fa9a9e942854e8952d5c7373b2da522a0f370e482c7ede05ef2f6e7"
+      "sha256": "0cb55c740db28692dcf6e2f94d98ebf49bd409d224fbe23bacb7d14eb257f6ed"
     },
     {
       "path": "js/modules/webmcp/open-product-tool.js",
@@ -35,7 +35,7 @@
     },
     {
       "path": "js/modules/webmcp/shopping-list-tool.js",
-      "sha256": "3e34a3faef0bd8527be3d264b011159c23457674aca164836bba58af1d51470e"
+      "sha256": "a1d852a772a9ce61d448ca7ee767bf8f9373eeebe94f217c94f3af9165d4b186"
     },
     {
       "path": "js/modules/webmcp/search-constraints.js",
@@ -43,20 +43,20 @@
     },
     {
       "path": "js/modules/webmcp/input-schemas.js",
-      "sha256": "aed285386efd75c84c5d5732c2d7a505d1b6c558129944f112ee0d627753dff0"
+      "sha256": "88946896b48977f949d150b2ed9140624cdd6fd2edd35a8e1dd76da392896c60"
     },
     {
       "path": "js/modules/webmcp/annotations.js",
-      "sha256": "ba9e77b214156d94d73f33735cf365dc973fc93058e7ee56d7394f0d09f44ced"
+      "sha256": "8d2b13bf758c2275f29507107c02ef75ef2317712f2e7206e08de8cca91a7576"
     },
     {
       "path": "js/modules/webmcp/output-schemas.js",
-      "sha256": "a7189599c1d985f5d4b3c00071dacfbaf1e7007752c5963adca898af94be78a6"
+      "sha256": "33d13ffab9efcaca6fb3d388dbdf90e30b7a5d5038901c0859d11e3e8f46f1e3"
     }
   ],
   "extraction": "webmcp/src/contract-parity.js readStorefrontSurface: title, description and output schema from extra/mcpDiscovery/webmcp-tools.json; input schema and annotations from the object literals the page modules register, with module and imported constants resolved",
   "pagesFrom": "tools/scripts/mcp_discovery_json.php webmcp.pages: the manifest the site serves, which the storefront checks against the tools each page registers",
-  "definitionsDigest": "6f0250eeff3caebeb84a7f80b50005e3b702ef5f068fa7116a1e6f1ba061a6f1",
+  "definitionsDigest": "cf4c4230e4b290934ca1abda925dfd6e92a78e8ce5cfe22c241a901b4c0a9271",
   "tools": [
     "search_bestprice",
     "open_search_results",
@@ -205,9 +205,6 @@
       },
       "annotations": {
         "readOnlyHint": true,
-        "idempotentHint": true,
-        "openWorldHint": false,
-        "consequentialHint": false,
         "untrustedContentHint": true
       },
       "outputSchema": {
@@ -318,7 +315,7 @@
                     "product_id": {
                       "type": "string",
                       "pattern": "^\\d{1,20}$",
-                      "description": "Numeric BestPrice product id, as any tool returns it."
+                      "description": "Numeric BestPrice product id."
                     },
                     "title": {
                       "type": "string"
@@ -403,11 +400,6 @@
         "additionalProperties": false
       },
       "annotations": {
-        "readOnlyHint": false,
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false,
-        "consequentialHint": false,
         "untrustedContentHint": true
       },
       "outputSchema": {
@@ -504,7 +496,6 @@
       },
       "annotations": {
         "readOnlyHint": true,
-        "consequentialHint": false,
         "untrustedContentHint": true
       },
       "outputSchema": {
@@ -542,7 +533,7 @@
                     "product_id": {
                       "type": "string",
                       "pattern": "^\\d{1,20}$",
-                      "description": "Numeric BestPrice product id, as any tool returns it."
+                      "description": "Numeric BestPrice product id."
                     },
                     "title": {
                       "type": "string"
@@ -628,11 +619,6 @@
         "additionalProperties": false
       },
       "annotations": {
-        "readOnlyHint": false,
-        "destructiveHint": false,
-        "idempotentHint": false,
-        "openWorldHint": false,
-        "consequentialHint": false,
         "untrustedContentHint": true
       },
       "outputSchema": {
@@ -706,18 +692,13 @@
           "product_id": {
             "type": "string",
             "pattern": "^\\d{1,20}$",
-            "description": "Numeric BestPrice product id, as any tool returns it."
+            "description": "Numeric BestPrice product id."
           }
         },
         "required": ["product_id"],
         "additionalProperties": false
       },
       "annotations": {
-        "readOnlyHint": false,
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false,
-        "consequentialHint": false,
         "untrustedContentHint": true
       },
       "outputSchema": {
@@ -738,7 +719,7 @@
               "product_id": {
                 "type": "string",
                 "pattern": "^\\d{1,20}$",
-                "description": "Numeric BestPrice product id, as any tool returns it."
+                "description": "Numeric BestPrice product id."
               },
               "title": {
                 "type": "string"
@@ -811,7 +792,6 @@
       },
       "annotations": {
         "readOnlyHint": true,
-        "consequentialHint": false,
         "untrustedContentHint": true
       },
       "outputSchema": {
@@ -971,11 +951,6 @@
         "additionalProperties": false
       },
       "annotations": {
-        "readOnlyHint": false,
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false,
-        "consequentialHint": false,
         "untrustedContentHint": true
       },
       "outputSchema": {
@@ -1039,7 +1014,7 @@
                         "product_id": {
                           "type": "string",
                           "pattern": "^\\d{1,20}$",
-                          "description": "Numeric BestPrice product id, as any tool returns it."
+                          "description": "Numeric BestPrice product id."
                         },
                         "title": {
                           "type": "string"
@@ -1121,11 +1096,6 @@
         "additionalProperties": false
       },
       "annotations": {
-        "readOnlyHint": false,
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false,
-        "consequentialHint": false,
         "untrustedContentHint": true
       },
       "outputSchema": {
@@ -1189,7 +1159,7 @@
                         "product_id": {
                           "type": "string",
                           "pattern": "^\\d{1,20}$",
-                          "description": "Numeric BestPrice product id, as any tool returns it."
+                          "description": "Numeric BestPrice product id."
                         },
                         "title": {
                           "type": "string"
@@ -1266,11 +1236,6 @@
         "additionalProperties": false
       },
       "annotations": {
-        "readOnlyHint": false,
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false,
-        "consequentialHint": false,
         "untrustedContentHint": true
       },
       "outputSchema": {
@@ -1331,7 +1296,7 @@
                         "product_id": {
                           "type": "string",
                           "pattern": "^\\d{1,20}$",
-                          "description": "Numeric BestPrice product id, as any tool returns it."
+                          "description": "Numeric BestPrice product id."
                         },
                         "title": {
                           "type": "string"
@@ -1401,7 +1366,6 @@
       },
       "annotations": {
         "readOnlyHint": true,
-        "consequentialHint": false,
         "untrustedContentHint": true
       },
       "outputSchema": {
@@ -1421,7 +1385,7 @@
               "product_id": {
                 "type": "string",
                 "pattern": "^\\d{1,20}$",
-                "description": "Numeric BestPrice product id, as any tool returns it."
+                "description": "Numeric BestPrice product id."
               },
               "title": {
                 "type": "string"
@@ -1504,14 +1468,13 @@
           "product_id": {
             "type": "string",
             "pattern": "^\\d{1,20}$",
-            "description": "Numeric BestPrice product id, as any tool returns it."
+            "description": "Numeric BestPrice product id."
           }
         },
         "additionalProperties": false
       },
       "annotations": {
         "readOnlyHint": true,
-        "consequentialHint": false,
         "untrustedContentHint": true
       },
       "outputSchema": {
@@ -1531,7 +1494,7 @@
               "product_id": {
                 "type": "string",
                 "pattern": "^\\d{1,20}$",
-                "description": "Numeric BestPrice product id, as any tool returns it."
+                "description": "Numeric BestPrice product id."
               },
               "compared": {
                 "type": "integer"
@@ -1755,7 +1718,6 @@
       },
       "annotations": {
         "readOnlyHint": true,
-        "consequentialHint": false,
         "untrustedContentHint": true
       },
       "outputSchema": {
@@ -1775,7 +1737,7 @@
               "product_id": {
                 "type": "string",
                 "pattern": "^\\d{1,20}$",
-                "description": "Numeric BestPrice product id, as any tool returns it."
+                "description": "Numeric BestPrice product id."
               },
               "product_title": {
                 "type": "string"
@@ -1901,11 +1863,6 @@
         "additionalProperties": false
       },
       "annotations": {
-        "readOnlyHint": false,
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false,
-        "consequentialHint": false,
         "untrustedContentHint": true
       },
       "outputSchema": {
@@ -1925,7 +1882,7 @@
               "product_id": {
                 "type": "string",
                 "pattern": "^\\d{1,20}$",
-                "description": "Numeric BestPrice product id, as any tool returns it."
+                "description": "Numeric BestPrice product id."
               },
               "product_title": {
                 "type": "string"
@@ -2050,11 +2007,6 @@
         "additionalProperties": false
       },
       "annotations": {
-        "readOnlyHint": false,
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false,
-        "consequentialHint": false,
         "untrustedContentHint": true
       },
       "outputSchema": {
@@ -2116,7 +2068,7 @@
               "product_id": {
                 "type": "string",
                 "pattern": "^\\d{1,20}$",
-                "description": "Numeric BestPrice product id, as any tool returns it."
+                "description": "Numeric BestPrice product id."
               },
               "note": {
                 "type": "string"
@@ -2169,7 +2121,6 @@
       },
       "annotations": {
         "readOnlyHint": true,
-        "consequentialHint": false,
         "untrustedContentHint": true
       },
       "outputSchema": {
@@ -2200,7 +2151,7 @@
                     "product_id": {
                       "type": "string",
                       "pattern": "^\\d{1,20}$",
-                      "description": "Numeric BestPrice product id, as any tool returns it."
+                      "description": "Numeric BestPrice product id."
                     },
                     "title": {
                       "type": "string"
@@ -2282,19 +2233,12 @@
           "product_id": {
             "type": "string",
             "pattern": "^\\d{1,20}$",
-            "description": "Numeric BestPrice product id, as any tool returns it."
+            "description": "Numeric BestPrice product id."
           }
         },
         "additionalProperties": false
       },
-      "annotations": {
-        "readOnlyHint": false,
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false,
-        "consequentialHint": true,
-        "untrustedContentHint": false
-      },
+      "annotations": {},
       "outputSchema": {
         "type": "object",
         "oneOf": [
@@ -2313,13 +2257,17 @@
               "product_id": {
                 "type": "string",
                 "pattern": "^\\d{1,20}$",
-                "description": "Numeric BestPrice product id, as any tool returns it."
+                "description": "Numeric BestPrice product id."
               },
               "list_count": {
                 "type": "integer"
               },
               "max_items": {
                 "type": "integer"
+              },
+              "account": {
+                "type": "string",
+                "enum": ["sending", "not_sent"]
               },
               "note": {
                 "type": "string"
@@ -2358,19 +2306,12 @@
           "product_id": {
             "type": "string",
             "pattern": "^\\d{1,20}$",
-            "description": "Numeric BestPrice product id, as any tool returns it."
+            "description": "Numeric BestPrice product id."
           }
         },
         "additionalProperties": false
       },
-      "annotations": {
-        "readOnlyHint": false,
-        "destructiveHint": true,
-        "idempotentHint": true,
-        "openWorldHint": false,
-        "consequentialHint": true,
-        "untrustedContentHint": false
-      },
+      "annotations": {},
       "outputSchema": {
         "type": "object",
         "oneOf": [
@@ -2389,10 +2330,14 @@
               "product_id": {
                 "type": "string",
                 "pattern": "^\\d{1,20}$",
-                "description": "Numeric BestPrice product id, as any tool returns it."
+                "description": "Numeric BestPrice product id."
               },
               "list_count": {
                 "type": "integer"
+              },
+              "account": {
+                "type": "string",
+                "enum": ["sending", "not_sent"]
               },
               "note": {
                 "type": "string"
@@ -2439,7 +2384,6 @@
       },
       "annotations": {
         "readOnlyHint": true,
-        "consequentialHint": false,
         "untrustedContentHint": true
       },
       "outputSchema": {
@@ -2487,7 +2431,7 @@
                           "product_id": {
                             "type": "string",
                             "pattern": "^\\d{1,20}$",
-                            "description": "Numeric BestPrice product id, as any tool returns it."
+                            "description": "Numeric BestPrice product id."
                           },
                           "title": {
                             "type": "string"
@@ -2561,19 +2505,12 @@
           "product_id": {
             "type": "string",
             "pattern": "^\\d{1,20}$",
-            "description": "Numeric BestPrice product id, as any tool returns it."
+            "description": "Numeric BestPrice product id."
           }
         },
         "additionalProperties": false
       },
-      "annotations": {
-        "readOnlyHint": false,
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false,
-        "consequentialHint": true,
-        "untrustedContentHint": false
-      },
+      "annotations": {},
       "outputSchema": {
         "type": "object",
         "oneOf": [
@@ -2592,7 +2529,7 @@
               "product_id": {
                 "type": "string",
                 "pattern": "^\\d{1,20}$",
-                "description": "Numeric BestPrice product id, as any tool returns it."
+                "description": "Numeric BestPrice product id."
               },
               "compared_count": {
                 "type": "integer"
@@ -2648,19 +2585,12 @@
           "product_id": {
             "type": "string",
             "pattern": "^\\d{1,20}$",
-            "description": "Numeric BestPrice product id, as any tool returns it."
+            "description": "Numeric BestPrice product id."
           }
         },
         "additionalProperties": false
       },
-      "annotations": {
-        "readOnlyHint": false,
-        "destructiveHint": true,
-        "idempotentHint": true,
-        "openWorldHint": false,
-        "consequentialHint": true,
-        "untrustedContentHint": false
-      },
+      "annotations": {},
       "outputSchema": {
         "type": "object",
         "oneOf": [
@@ -2679,7 +2609,7 @@
               "product_id": {
                 "type": "string",
                 "pattern": "^\\d{1,20}$",
-                "description": "Numeric BestPrice product id, as any tool returns it."
+                "description": "Numeric BestPrice product id."
               },
               "compared_count": {
                 "type": "integer"
@@ -2724,19 +2654,12 @@
           "product_id": {
             "type": "string",
             "pattern": "^\\d{1,20}$",
-            "description": "Numeric BestPrice product id, as any tool returns it."
+            "description": "Numeric BestPrice product id."
           }
         },
         "additionalProperties": false
       },
-      "annotations": {
-        "readOnlyHint": false,
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false,
-        "consequentialHint": true,
-        "untrustedContentHint": false
-      },
+      "annotations": {},
       "outputSchema": {
         "type": "object",
         "oneOf": [
@@ -2755,7 +2678,7 @@
               "product_id": {
                 "type": "string",
                 "pattern": "^\\d{1,20}$",
-                "description": "Numeric BestPrice product id, as any tool returns it."
+                "description": "Numeric BestPrice product id."
               },
               "note": {
                 "type": "string"
@@ -2814,6 +2737,15 @@
             },
             "description": "Features the pick must have, one per item, e.g. NFC."
           },
+          "follow_up_ref": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "description": "For a reply on this page, pass the previous reference and only the new message. Expires in 10 minutes."
+          },
+          "skip_clarification": {
+            "type": "boolean",
+            "description": "With follow_up_ref only when the shopper explicitly skips the opening questions."
+          },
           "postal_code": {
             "type": "string",
             "pattern": "^(?:[1-7][0-9]{4}|8[0-5][0-9]{3})$",
@@ -2825,10 +2757,6 @@
       },
       "annotations": {
         "readOnlyHint": true,
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false,
-        "consequentialHint": false,
         "untrustedContentHint": true
       },
       "outputSchema": {
@@ -2856,6 +2784,28 @@
               "summary": {
                 "type": "string"
               },
+              "follow_up_ref": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{32}$"
+              },
+              "clarifications": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "question": {
+                      "type": "string"
+                    },
+                    "choices": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": ["question", "choices"]
+                }
+              },
               "clarifying_question": {
                 "type": ["string", "null"]
               },
@@ -2867,7 +2817,7 @@
                       "product_id": {
                         "type": "string",
                         "pattern": "^\\d{1,20}$",
-                        "description": "Numeric BestPrice product id, as any tool returns it."
+                        "description": "Numeric BestPrice product id."
                       },
                       "title": {
                         "type": "string"
@@ -2915,7 +2865,7 @@
                     "product_id": {
                       "type": "string",
                       "pattern": "^\\d{1,20}$",
-                      "description": "Numeric BestPrice product id, as any tool returns it."
+                      "description": "Numeric BestPrice product id."
                     },
                     "title": {
                       "type": "string"
@@ -2927,6 +2877,9 @@
                     "bestprice_url": {
                       "type": "string",
                       "description": "Signed; relay it verbatim."
+                    },
+                    "requires_constraint_change": {
+                      "type": "boolean"
                     },
                     "label": {
                       "type": "string"

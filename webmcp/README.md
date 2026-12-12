@@ -37,11 +37,9 @@ npm test
 
 ## Source map
 
-- [`src/contracts.js`](src/contracts.js) contains the 22 contextual tool
-  contracts of WebMCP contract 2.8: input and output schemas and safety
-  annotations. Each tool's title, description, input and output schema come from
-  [`src/storefront-catalog.js`](src/storefront-catalog.js), generated from the
-  storefront's own catalog.
+- [`src/contracts.js`](src/contracts.js) binds the 22 WebMCP 2.10 tools to the page executor.
+  [`src/storefront-catalog.js`](src/storefront-catalog.js) is generated from the storefront
+  and includes schemas, wording, annotations and registration order for each page.
 - [`src/contract-parity.js`](src/contract-parity.js) reads the storefront's
   registered tools and compares them with the published contract.
 - [`src/runtime.js`](src/runtime.js) owns cancellation, timeout, contextual
@@ -56,8 +54,12 @@ npm test
   runtime, and the full fixture journey; [`test/evals.test.js`](test/evals.test.js)
   validates the dataset below against the contracts.
 - [`evals/`](evals/) contains the versioned Greek natural-language dataset
-  (v1–v15 frozen; v16, 47 cases grading contracts 2.6 and 2.8, current) and the separate deterministic
+  (v1–v15 frozen; v16, 47 cases grading first turns on contracts 2.6, 2.8, 2.9 and 2.10, current) and the separate deterministic
   and browser-agent evaluation criteria.
+
+Run `npm run eval:conformance -- <storefront> [gateway-manifest.json]` to compare the
+registered tools, PHP discovery documents and package. Supplying the gateway WebMCP
+manifest also checks its complete inventory against the storefront.
 
 ## Production surface
 
@@ -75,6 +77,33 @@ Every page registers `search_bestprice` first, `open_search_results` second,
 `open_product` among its own tools, and `get_shopping_decision` last. The
 product page's `show_offer` is an action verb: it scrolls to one rendered offer
 and marks it for the shopper, and it returns no merchant link.
+
+### Continuing a shopping decision
+
+Contract 2.10 lets an agent answer every question in a single call. Present
+`clarifications[].question` and the choice labels together. The original
+`clarifying_question` is available for clients that show one question.
+
+```js
+const first = await tool.execute({ message: 'What can I buy for €750?' });
+if (first.outcome === 'clarification' && first.follow_up_ref) {
+  // After the shopper asks for a phone
+  const answer = await tool.execute({ message: 'A phone', follow_up_ref: first.follow_up_ref });
+}
+```
+
+Use the newest reference for the same task. Set `skip_clarification` only if
+the shopper chooses to skip. A page keeps at most eight references in memory
+for ten minutes or until the page closes. Start over with a concise request
+if the reference expires. The public MCP server uses `request_state` directly.
+The page keeps that value private.
+
+The offline demo remembers only phone selections, budget and postcode.
+An injected `decide` host receives `followUpRef` and `skipClarification`
+when supplied and owns its own reference validation and lifetime.
+Contract 2.9 introduced the current affirmative-only WebMCP hints.
+
+### Earlier contracts
 
 Contract 2.8 (2026-09-26, bestprice.gr `1a601f6b16`; 2.7 was a trial the
 storefront reverted) gives specification sections English names.
@@ -270,7 +299,7 @@ output schemas included — and each page's tool list against a committed
 snapshot of those pages (`npm run webmcp:snapshot -- <storefront>`
 regenerates it), and the submission canary compares the manifests on
 `www.bestprice.gr` and `mcp.bestprice.gr` as one document. Evaluation dataset
-16.0.0 grades contracts 2.6 and 2.8 and is the default; 1.0.0–15.0.0 stay frozen, with
+16.0.0 grades first turns on contracts 2.6, 2.8, 2.9 and 2.10 and is the default; 1.0.0–15.0.0 stay frozen, with
 their runs, as the history of contracts 1.6 to 2.2
 ([`evals/QUALIFICATION.md`](evals/QUALIFICATION.md)).
 

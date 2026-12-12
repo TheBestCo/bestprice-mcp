@@ -36,8 +36,8 @@ const PHONE_RESULTS = 'https://www.bestprice.gr/search?q=phone';
 const DESCRIPTION_LENGTH = Object.freeze({ min: 40, max: 160, field: 110 });
 
 describe('contracts', () => {
-  it('publishes 22 unique contextual tools across four page types (contract 2.8)', () => {
-    assert.equal(WEBMCP_CONTRACT_VERSION, '2.8');
+  it('publishes 22 unique contextual tools across four page types (contract 2.10)', () => {
+    assert.equal(WEBMCP_CONTRACT_VERSION, '2.10');
     /* Contract 2.2: open_search_results opens one thing, the results_url a search returned. */
     assert.deepEqual(TOOL_DEFINITIONS.open_search_results.inputSchema.required, ['results_url']);
     assert.deepEqual(Object.keys(TOOL_DEFINITIONS.open_search_results.inputSchema.properties), [
@@ -99,6 +99,8 @@ describe('contracts', () => {
       'message',
       'max_price_eur',
       'must_have',
+      'follow_up_ref',
+      'skip_clarification',
       'postal_code',
     ]);
     /* Contract 2.1: every tool reads or acts. The search that shows its results, and the product that
@@ -153,20 +155,18 @@ describe('contracts', () => {
           tool.annotations.readOnlyHint === true,
           `${tool.name} says whether it reads`,
         );
-        /* Shopper actions are conservatively consequential; page and catalog reads are not. Content trust hints:
-         * all do but the shopper actions (contract 2.3), whose receipts are ids, counts and BestPrice's
-         * own wording. A tool that changes the page stays on BestPrice, and destroys nothing but a
-         * removal from a list the shopper keeps (2.4). */
+        // WebMCP registers only affirmative hints. All third-party text remains untrusted.
         const shopperAction = /^(?:add_to|remove_from)_|^open_price_alert$/u.test(tool.name);
-        assert.equal(typeof tool.annotations.readOnlyHint, 'boolean', tool.name);
-        assert.equal(tool.annotations.consequentialHint, shopperAction, tool.name);
-        assert.equal(tool.annotations.untrustedContentHint, !shopperAction, tool.name);
-        if (!tool.annotations.readOnlyHint) {
-          assert.equal(tool.annotations.destructiveHint, tool.name.startsWith('remove_from_'), tool.name);
-          /* load_more_products appends the next result page on every call. */
-          assert.equal(tool.annotations.idempotentHint, tool.name !== 'load_more_products', tool.name);
-          assert.equal(tool.annotations.openWorldHint, false, tool.name);
-        }
+        assert.deepEqual(
+          tool.annotations,
+          shopperAction
+            ? {}
+            : {
+                ...(/; changes nothing\.$/u.test(tool.description) ? { readOnlyHint: true } : {}),
+                untrustedContentHint: true,
+              },
+          tool.name,
+        );
         assert.equal(tool.inputSchema.additionalProperties, false);
         for (const property of Object.values(tool.inputSchema.properties)) {
           assert.ok(property.description?.length > 0, tool.name);
@@ -195,16 +195,16 @@ describe('contracts', () => {
   it('marks page-changing tools as not read-only and reading tools as read-only', () => {
     const tools = new Map(createTools({ page: 'listing', execute: noop }).map(tool => [tool.name, tool]));
     /* Contract 2.0: open_product reads the product page, then moves the tab there. */
-    assert.equal(tools.get('open_product').annotations.readOnlyHint, false);
-    assert.equal(tools.get('open_product').annotations.idempotentHint, true);
+    assert.equal(tools.get('open_product').annotations.readOnlyHint, undefined);
+    assert.equal(tools.get('open_product').annotations.idempotentHint, undefined);
     /* Contract 2.1: every tool reads or acts. Reading the cards changes nothing; loading the next
      * result page is its own action, and each call loads another one. */
     assert.equal(tools.get('get_visible_products').annotations.readOnlyHint, true);
-    assert.equal(tools.get('load_more_products').annotations.readOnlyHint, false);
-    assert.equal(tools.get('load_more_products').annotations.idempotentHint, false);
+    assert.equal(tools.get('load_more_products').annotations.readOnlyHint, undefined);
+    assert.equal(tools.get('load_more_products').annotations.idempotentHint, undefined);
     /* ... and searching reads, while showing the results moves the tab. */
     assert.equal(tools.get('search_bestprice').annotations.readOnlyHint, true);
-    assert.equal(tools.get('open_search_results').annotations.readOnlyHint, false);
+    assert.equal(tools.get('open_search_results').annotations.readOnlyHint, undefined);
     assert.equal(tools.get('get_listing_filters').annotations.readOnlyHint, true);
 
     /* The item page's one action verb: it moves the shopper's own tab to an offer
@@ -213,8 +213,8 @@ describe('contracts', () => {
       createTools({ page: 'product', execute: noop }).map(tool => [tool.name, tool]),
     );
     const showOffer = productTools.get('show_offer');
-    assert.equal(showOffer.annotations.readOnlyHint, false);
-    assert.equal(showOffer.annotations.openWorldHint, false);
+    assert.equal(showOffer.annotations.readOnlyHint, undefined);
+    assert.equal(showOffer.annotations.openWorldHint, undefined);
     /* The item page has returned an `offer_ref` since the action verb landed and tells the agent to
      * prefer it; the published contract has to advertise the same selector set, or a reference the
      * page calls exact is invalid here. Revision 2026-09-25.12 publishes offer_ref and merchant_name
@@ -223,7 +223,7 @@ describe('contracts', () => {
     assert.equal(showOffer.inputSchema.additionalProperties, false);
     /* show_chart opens the chart the shopper sees (since contract 2.0 the only way to); the other
      * item-page reads stay reads. */
-    assert.equal(productTools.get('summarize_price_history').annotations.readOnlyHint, false);
+    assert.equal(productTools.get('summarize_price_history').annotations.readOnlyHint, undefined);
     for (const name of ['get_page_product', 'compare_page_offers', 'get_product_specifications']) {
       assert.equal(productTools.get(name).annotations.readOnlyHint, true, name);
     }
@@ -231,7 +231,7 @@ describe('contracts', () => {
     /* Contract 2.1: searching only reads; the Shopping Brain only reads. */
     assert.equal(productTools.get('search_bestprice').annotations.readOnlyHint, true);
     assert.equal(productTools.get('get_shopping_decision').annotations.readOnlyHint, true);
-    assert.equal(productTools.get('get_shopping_decision').annotations.openWorldHint, false);
+    assert.equal(productTools.get('get_shopping_decision').annotations.openWorldHint, undefined);
   });
 
   it('binds execute to the tool name', async () => {

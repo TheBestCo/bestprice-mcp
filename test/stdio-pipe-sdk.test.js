@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { createInterface } from 'node:readline';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { LATEST_PROTOCOL_VERSION } from '@modelcontextprotocol/sdk/types.js';
+import { CallToolRequestSchema, LATEST_PROTOCOL_VERSION } from '@modelcontextprotocol/sdk/types.js';
 import { FAKE_SERVER_INFO, FAKE_TOOLS, startFakeRemote } from './helpers/fake-remote.js';
 
 const ENTRY = fileURLToPath(new URL('../stdio.mjs', import.meta.url));
@@ -102,7 +102,7 @@ async function fixture(t, { closeStderr = false } = {}) {
   });
   assert.deepEqual((await answer(1)).result.serverInfo, FAKE_SERVER_INFO);
   send({ method: 'notifications/initialized' });
-  return { child, closed, send, answer, stderr: () => stderr, deletes: () => deletes };
+  return { child, closed, send, answer, server: remote.server, stderr: () => stderr, deletes: () => deletes };
 }
 
 test('real SDK completes discovery with a closed diagnostic pipe and cleans up on EOF', {
@@ -114,6 +114,40 @@ test('real SDK completes discovery with a closed diagnostic pipe and cleans up o
   f.child.stdin.end();
   assert.deepEqual(await f.closed, [0, null]);
   assert.equal(f.deletes(), 1);
+});
+
+test('the stdio bridge preserves explicit shopping state without logging it or attaching it to fresh requests', {
+  timeout: 12000,
+}, async t => {
+  const f = await fixture(t);
+  const state = `signed.${'x'.repeat(2048)}.fixture`;
+  const calls = [];
+  f.server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
+    calls.push(params.arguments);
+    const structuredContent =
+      calls.length === 1
+        ? {
+            outcome: 'clarification',
+            request_state: state,
+            clarifications: [{ question: 'Χρήση;' }, { question: 'Προϋπολογισμός;' }],
+          }
+        : { outcome: 'recommendation' };
+    return { content: [{ type: 'text', text: structuredContent.outcome }], structuredContent };
+  });
+  const ask = async (id, args) => {
+    f.send({ id, method: 'tools/call', params: { name: 'get_shopping_decision', arguments: args } });
+    return (await f.answer(id)).result.structuredContent;
+  };
+  const question = await ask(2, { message: 'Θέλω laptop' });
+  assert.equal(question.clarifications.length, 2);
+  assert.equal(question.request_state, state);
+  const reply = { message: 'Σπουδές, έως 600 €', request_state: question.request_state };
+  assert.equal((await ask(3, reply)).outcome, 'recommendation');
+  await ask(4, { message: 'Ένα κινητό' });
+  assert.deepEqual(calls, [{ message: 'Θέλω laptop' }, reply, { message: 'Ένα κινητό' }]);
+  f.child.stdin.end();
+  assert.deepEqual(await f.closed, [0, null]);
+  assert.doesNotMatch(f.stderr(), /signed\.xxxx/u);
 });
 
 for (const closeStderr of [false, true]) {

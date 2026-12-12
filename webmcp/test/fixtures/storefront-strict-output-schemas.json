@@ -1,9 +1,9 @@
 {
   "what": "The strict output contract of every BestPrice WebMCP tool (closed and bounded), which the published output schemas relax; the tests validate every demo result against it.",
   "sourceOfTruth": "bestprice.gr",
-  "sourceCommit": "0262f8c643edb68ed9cedad6dc35737d0c4102db",
+  "sourceCommit": "62ebc34cb8c2048163a8811680c39c08a2e4523b",
   "path": "js/modules/webmcp/output-schemas.js",
-  "sha256": "a7189599c1d985f5d4b3c00071dacfbaf1e7007752c5963adca898af94be78a6",
+  "sha256": "33d13ffab9efcaca6fb3d388dbdf90e30b7a5d5038901c0859d11e3e8f46f1e3",
   "schemas": {
     "search_bestprice": {
       "type": "object",
@@ -129,7 +129,7 @@
                   "product_id": {
                     "type": "string",
                     "pattern": "^\\d{1,20}$",
-                    "description": "Numeric BestPrice product id, as any tool returns it."
+                    "description": "Numeric BestPrice product id."
                   },
                   "title": {
                     "type": "string",
@@ -355,7 +355,7 @@
                   "product_id": {
                     "type": "string",
                     "pattern": "^\\d{1,20}$",
-                    "description": "Numeric BestPrice product id, as any tool returns it."
+                    "description": "Numeric BestPrice product id."
                   },
                   "title": {
                     "type": "string",
@@ -546,7 +546,7 @@
             "product_id": {
               "type": "string",
               "pattern": "^\\d{1,20}$",
-              "description": "Numeric BestPrice product id, as any tool returns it."
+              "description": "Numeric BestPrice product id."
             },
             "requested_product_id": {
               "type": "string",
@@ -857,7 +857,7 @@
                       "product_id": {
                         "type": "string",
                         "pattern": "^\\d{1,20}$",
-                        "description": "Numeric BestPrice product id, as any tool returns it."
+                        "description": "Numeric BestPrice product id."
                       },
                       "title": {
                         "type": "string",
@@ -1020,7 +1020,7 @@
                       "product_id": {
                         "type": "string",
                         "pattern": "^\\d{1,20}$",
-                        "description": "Numeric BestPrice product id, as any tool returns it."
+                        "description": "Numeric BestPrice product id."
                       },
                       "title": {
                         "type": "string",
@@ -1179,7 +1179,7 @@
                       "product_id": {
                         "type": "string",
                         "pattern": "^\\d{1,20}$",
-                        "description": "Numeric BestPrice product id, as any tool returns it."
+                        "description": "Numeric BestPrice product id."
                       },
                       "title": {
                         "type": "string",
@@ -1288,7 +1288,7 @@
             "product_id": {
               "type": "string",
               "pattern": "^\\d{1,20}$",
-              "description": "Numeric BestPrice product id, as any tool returns it."
+              "description": "Numeric BestPrice product id."
             },
             "title": {
               "type": "string",
@@ -1382,7 +1382,7 @@
             "product_id": {
               "type": "string",
               "pattern": "^\\d{1,20}$",
-              "description": "Numeric BestPrice product id, as any tool returns it."
+              "description": "Numeric BestPrice product id."
             },
             "compared": {
               "type": "integer",
@@ -1675,7 +1675,7 @@
             "product_id": {
               "type": "string",
               "pattern": "^\\d{1,20}$",
-              "description": "Numeric BestPrice product id, as any tool returns it."
+              "description": "Numeric BestPrice product id."
             },
             "product_title": {
               "type": "string",
@@ -1841,7 +1841,7 @@
             "product_id": {
               "type": "string",
               "pattern": "^\\d{1,20}$",
-              "description": "Numeric BestPrice product id, as any tool returns it."
+              "description": "Numeric BestPrice product id."
             },
             "product_title": {
               "type": "string",
@@ -2096,7 +2096,7 @@
             "product_id": {
               "type": "string",
               "pattern": "^\\d{1,20}$",
-              "description": "Numeric BestPrice product id, as any tool returns it."
+              "description": "Numeric BestPrice product id."
             },
             "note": {
               "type": "string",
@@ -2165,7 +2165,7 @@
                   "product_id": {
                     "type": "string",
                     "pattern": "^\\d{1,20}$",
-                    "description": "Numeric BestPrice product id, as any tool returns it."
+                    "description": "Numeric BestPrice product id."
                   },
                   "title": {
                     "type": "string",
@@ -2277,7 +2277,7 @@
             "product_id": {
               "type": "string",
               "pattern": "^\\d{1,20}$",
-              "description": "Numeric BestPrice product id, as any tool returns it."
+              "description": "Numeric BestPrice product id."
             },
             "list_count": {
               "type": "integer",
@@ -2288,6 +2288,11 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 100
+            },
+            "account": {
+              "type": "string",
+              "enum": ["sending", "not_sent"],
+              "description": "Signed in only. sending: on its way to the account. not_sent: kept in this browser only."
             },
             "note": {
               "type": "string",
@@ -2350,12 +2355,17 @@
             "product_id": {
               "type": "string",
               "pattern": "^\\d{1,20}$",
-              "description": "Numeric BestPrice product id, as any tool returns it."
+              "description": "Numeric BestPrice product id."
             },
             "list_count": {
               "type": "integer",
               "minimum": 0,
               "description": "Products in the shopping list now."
+            },
+            "account": {
+              "type": "string",
+              "enum": ["sending", "not_sent"],
+              "description": "Signed in only. sending: on its way to the account. not_sent: kept in this browser only."
             },
             "note": {
               "type": "string",
@@ -2447,7 +2457,7 @@
                         "product_id": {
                           "type": "string",
                           "pattern": "^\\d{1,20}$",
-                          "description": "Numeric BestPrice product id, as any tool returns it."
+                          "description": "Numeric BestPrice product id."
                         },
                         "title": {
                           "type": "string",
@@ -2543,7 +2553,7 @@
             "product_id": {
               "type": "string",
               "pattern": "^\\d{1,20}$",
-              "description": "Numeric BestPrice product id, as any tool returns it."
+              "description": "Numeric BestPrice product id."
             },
             "compared_count": {
               "type": "integer",
@@ -2630,7 +2640,7 @@
             "product_id": {
               "type": "string",
               "pattern": "^\\d{1,20}$",
-              "description": "Numeric BestPrice product id, as any tool returns it."
+              "description": "Numeric BestPrice product id."
             },
             "compared_count": {
               "type": "integer",
@@ -2695,7 +2705,7 @@
             "product_id": {
               "type": "string",
               "pattern": "^\\d{1,20}$",
-              "description": "Numeric BestPrice product id, as any tool returns it."
+              "description": "Numeric BestPrice product id."
             },
             "note": {
               "type": "string",
@@ -2759,6 +2769,33 @@
               "type": "string",
               "maxLength": 800
             },
+            "follow_up_ref": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$"
+            },
+            "clarifications": {
+              "type": "array",
+              "maxItems": 3,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "type": "string",
+                    "maxLength": 400
+                  },
+                  "choices": {
+                    "type": "array",
+                    "maxItems": 5,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  }
+                },
+                "required": ["question", "choices"],
+                "additionalProperties": false
+              }
+            },
             "clarifying_question": {
               "type": ["string", "null"],
               "maxLength": 400,
@@ -2772,7 +2809,7 @@
                     "product_id": {
                       "type": "string",
                       "pattern": "^\\d{1,20}$",
-                      "description": "Numeric BestPrice product id, as any tool returns it."
+                      "description": "Numeric BestPrice product id."
                     },
                     "title": {
                       "type": "string",
@@ -2837,7 +2874,7 @@
                   "product_id": {
                     "type": "string",
                     "pattern": "^\\d{1,20}$",
-                    "description": "Numeric BestPrice product id, as any tool returns it."
+                    "description": "Numeric BestPrice product id."
                   },
                   "title": {
                     "type": "string",
@@ -2854,6 +2891,9 @@
                     "format": "uri",
                     "maxLength": 2048,
                     "description": "Signed; relay it verbatim."
+                  },
+                  "requires_constraint_change": {
+                    "type": "boolean"
                   },
                   "label": {
                     "type": "string",

@@ -350,6 +350,7 @@ describe('endpoint manifests', () => {
     ]) {
       assert.match(canonicalSkill, new RegExp(intent.replace(/[?]/gu, '\\?'), 'iu'), intent);
     }
+    for (const field of ['request_state', 'skip_clarification']) assert.ok(canonicalSkill.includes(field));
     assert.match(canonicalSkill, /BestPrice does not provide forecasts or target prices\./u);
     assert.match(canonicalSkill, /`get_price_history` is historical only\./u);
     assert.doesNotMatch(
