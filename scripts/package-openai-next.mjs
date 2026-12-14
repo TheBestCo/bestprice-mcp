@@ -22,6 +22,11 @@ const FORBIDDEN_UNPUBLISHED =
 
 const FORBIDDEN_SECRETS = /clientSecret|access_token|refresh_token|gateway_secret|password/iu;
 
+const FORBIDDEN_LISTING_NAME = /BestPrice Shopping/u;
+
+const FORBIDDEN_STALE_PACKAGE_TEXT =
+  /OAuth qualification|native-workspace-demo-2026-09-30\.mp4|#1 cheapest|Use in_stock_only: false only|Keep the default in-stock filter/iu;
+
 export async function packageOpenAiNext({ outputDir = '/tmp' } = {}) {
   const root = fileURLToPath(new URL('../submission/openai-next/', import.meta.url));
   const manifestText = await readFile(`${root}.codex-plugin/plugin.json`, 'utf8');
@@ -55,6 +60,9 @@ export async function packageOpenAiNext({ outputDir = '/tmp' } = {}) {
     }
     if (FORBIDDEN_SECRETS.test(text)) {
       throw new Error(`Credential-like token found in ${label}.`);
+    }
+    if (FORBIDDEN_LISTING_NAME.test(text) || FORBIDDEN_STALE_PACKAGE_TEXT.test(text)) {
+      throw new Error(`Forbidden stale or inverted review text found in ${label}.`);
     }
   }
 

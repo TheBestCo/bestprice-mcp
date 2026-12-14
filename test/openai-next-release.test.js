@@ -10,7 +10,9 @@ import { BRAND_DISCLAIMER, PACKAGE_FILES, packageOpenAiNext } from '../scripts/p
 import { parseSkillFrontmatter } from '../scripts/validate-manifests.mjs';
 
 const root = fileURLToPath(new URL('../submission/', import.meta.url));
+const repoRoot = fileURLToPath(new URL('../', import.meta.url));
 const json = file => JSON.parse(readFileSync(path.join(root, file), 'utf8'));
+const repoJson = file => JSON.parse(readFileSync(path.join(repoRoot, file), 'utf8'));
 
 const LIVE_SIX_TOOLS = [
   'get_shopping_decision',
@@ -21,8 +23,21 @@ const LIVE_SIX_TOOLS = [
   'optimize_basket',
 ];
 
+const SKILL_MIRRORS = [
+  'skills/bestprice-shopping/SKILL.md',
+  '.agents/skills/bestprice-shopping/SKILL.md',
+  '.cursor-plugin/skills/SKILL.md',
+  'claude-plugin/skills/bestprice-shopping/SKILL.md',
+  'distribution/antigravity/bestprice-shopping/skills/bestprice-shopping/SKILL.md',
+];
+
 const FORBIDDEN_UNPUBLISHED =
   /save_shopping_comparison|get_saved_comparisons|update_saved_comparison|saved comparisons?|comparisons:manage|events:subscribe|events\/subscribe|events\/unsubscribe|events alerts?|price\.dropped|offer\.matches|expected_version|1\.4\.0/iu;
+
+const FORBIDDEN_INVERTED_IN_STOCK =
+  /Use in_stock_only: false only|Keep the default in-stock filter|(?:set|pass) `in_stock_only: false`/iu;
+
+const FORBIDDEN_TOXIC_DEMO = /OAuth qualification|native-workspace-demo-2026-09-30\.mp4/iu;
 
 test('the 1.3.0 OpenAI package preserves published identity, stays anonymous read-only, and covers all six live tools', () => {
   const current = json('openai/.codex-plugin/plugin.json');
@@ -38,11 +53,13 @@ test('the 1.3.0 OpenAI package preserves published identity, stays anonymous rea
   assert.doesNotMatch(nextRaw, /BestPrice Shopping/u);
 
   assert.ok([...next.interface.shortDescription].length <= 30);
+  assert.doesNotMatch(next.interface.longDescription, /\bcheapest\b|#1 cheapest/iu);
   const el = next.extensions['com.openai'].publication.translations['el-GR'];
   assert.ok([...el.subtitle].length <= 30);
   assert.ok(el.description.length > 100);
+  assert.doesNotMatch(el.description, /φθηνότερ/iu);
 
-  // Three self-contained Greek starter prompts covering decision, deal check, and basket/comparison.
+  // Three self-contained Greek starter prompts covering decision, unambiguous Turn-1 deal check, and unambiguous basket.
   const prompts = next.interface.defaultPrompt;
   assert.equal(prompts.length, 3);
   for (const prompt of prompts) {
@@ -50,13 +67,20 @@ test('the 1.3.0 OpenAI package preserves published identity, stays anonymous rea
     assert.doesNotMatch(prompt, /αποθήκευσ|αποθηκευμέν/iu, prompt);
   }
   assert.match(prompts[1], /€|ευρώ/u);
+  assert.match(prompts[1], /Sony WH-1000XM5 Over Ear Μαύρα/u);
+  assert.match(prompts[2], /Sony WH-1000XM5 Over Ear Μαύρα/u);
+  assert.match(prompts[2], /Logitech MX Master 3S Bluetooth Edition Graphite/u);
   assert.match(prompts[2], /11527/u);
 
-  // Brand-name disclaimer and Widget v9 reference in release_notes.
+  // Brand-name disclaimer verbatim and clean user-facing release_notes (no internal URIs or snake_case tool names).
   const releaseNotes = next.extensions['com.openai'].publication.release_notes;
   assert.ok(releaseNotes.startsWith('Version 1.3.0 '));
   assert.ok(releaseNotes.includes(BRAND_DISCLAIMER));
-  assert.ok(releaseNotes.includes('ui://bestprice/shopping-workspace-v9.html'));
+  assert.doesNotMatch(releaseNotes, /ui:\/\/bestprice\//iu);
+  for (const toolName of LIVE_SIX_TOOLS) {
+    assert.doesNotMatch(releaseNotes, new RegExp(`\\b${toolName}\\b`, 'u'));
+  }
+  assert.doesNotMatch(releaseNotes, /\bcheapest\b|#1 cheapest/iu);
 
   // Auth posture matches published 1.2.0 (.mcp.json has no OAuth / mixed auth block or credentials).
   const currentMcp = json('openai/.mcp.json');
@@ -72,12 +96,25 @@ test('the 1.3.0 OpenAI package preserves published identity, stays anonymous rea
     /clientSecret|access_token|refresh_token|gateway_secret|password/iu,
   );
 
-  // Review test cases cover all 6 live tools + key negative/edge probes.
+  // Review test cases cover all 6 live tools + key negative/edge probes, with zero toxic demo URL.
   const review = next.extensions['com.openai'].review;
+  assert.equal(review.demo_recording_url, undefined);
+  assert.doesNotMatch(nextRaw, FORBIDDEN_TOXIC_DEMO);
+  assert.doesNotMatch(nextRaw, FORBIDDEN_INVERTED_IN_STOCK);
+  assert.doesNotMatch(nextRaw, /#1 cheapest/iu);
+
   const positive = review.test_cases.positive;
   const negative = review.test_cases.negative;
   assert.equal(positive.length, 6);
   assert.deepEqual(positive.map(tc => tc.tools_triggered).sort(), [...LIVE_SIX_TOOLS].sort());
+  for (const tc of positive) {
+    assert.doesNotMatch(tc.expected_behavior, /\bcheapest\b|#1 cheapest/iu, tc.description);
+  }
+  const compareOffersCase = positive.find(tc => tc.tools_triggered === 'compare_offers');
+  assert.match(compareOffersCase.expected_behavior, /Leave in_stock_only at its default \(false\)/u);
+  assert.match(compareOffersCase.expected_behavior, /in_stock_only: true/u);
+  assert.doesNotMatch(compareOffersCase.expected_behavior, FORBIDDEN_INVERTED_IN_STOCK);
+
   const productIds = JSON.stringify(positive).match(/bp_[0-9]+/gu) ?? [];
   assert.ok(productIds.length >= 4);
   for (const productId of productIds) {
@@ -94,7 +131,11 @@ test('the 1.3.0 OpenAI package preserves published identity, stays anonymous rea
 
   assert.ok(negative.length >= 6);
   for (const tc of negative) {
-    assert.deepEqual(Object.keys(tc).sort(), ['description', 'prompt']);
+    assert.deepEqual(Object.keys(tc).sort(), ['description', 'expected_behavior', 'prompt']);
+    assert.ok(
+      typeof tc.expected_behavior === 'string' && tc.expected_behavior.trim().length >= 20,
+      tc.description,
+    );
   }
   const negativeText = JSON.stringify(negative);
   assert.match(negativeText, /checkout|pay/iu);
@@ -106,6 +147,12 @@ test('the 1.3.0 OpenAI package preserves published identity, stays anonymous rea
   // Zero unpublished saved-comparison or OAuth/Events promises in plugin.json or SKILL.md.
   assert.doesNotMatch(nextRaw, FORBIDDEN_UNPUBLISHED);
 
+  // Cross-check live-schema parity snapshot for compare_offers.in_stock_only default === false & all 6 tools.
+  const toolInputs = repoJson('test/fixtures/public-tool-inputs.json');
+  assert.deepEqual(toolInputs.tools.map(tool => tool.name).sort(), [...LIVE_SIX_TOOLS].sort());
+  const compareOffersTool = toolInputs.tools.find(tool => tool.name === 'compare_offers');
+  assert.equal(compareOffersTool.inputSchema.properties.in_stock_only.default, false);
+
   const skillPath = path.join(root, 'openai-next/skills/bestprice-shopping/SKILL.md');
   const skill = readFileSync(skillPath, 'utf8');
   const frontmatter = parseSkillFrontmatter(skill, skillPath);
@@ -114,19 +161,39 @@ test('the 1.3.0 OpenAI package preserves published identity, stays anonymous rea
   assert.match(frontmatter.description, /without naming BestPrice/iu);
   assert.match(frontmatter.description, /what to buy/iu);
   assert.match(frontmatter.description, /compare prices/iu);
+  assert.match(frontmatter.description, /lowest-total-cost delivery/iu);
   assert.match(frontmatter.description, /price history/iu);
   assert.match(frontmatter.description, /check a deal/iu);
   assert.match(frontmatter.description, /optimize a basket/iu);
   assert.doesNotMatch(skill, FORBIDDEN_UNPUBLISHED);
+  assert.doesNotMatch(skill, FORBIDDEN_INVERTED_IN_STOCK);
+  assert.doesNotMatch(skill, FORBIDDEN_TOXIC_DEMO);
+  assert.doesNotMatch(skill, /BestPrice Shopping/u);
+  assert.doesNotMatch(skill, /\bcheapest\b|#1 cheapest/iu);
   for (const required of [
     ...LIVE_SIX_TOOLS,
     'request_state',
     'skip_clarification',
-    'in_stock_only: false',
+    'in_stock_only` at its default (`false`)',
+    'in_stock_only: true',
     'Unknown shipping',
     'not the image',
   ]) {
     assert.ok(skill.includes(required), `openai-next SKILL.md missing: ${required}`);
+  }
+
+  // Every canonical SKILL.md mirror must also obey the in_stock_only: false default and zero superlative rules.
+  for (const mirror of SKILL_MIRRORS) {
+    const mirrorText = readFileSync(path.join(repoRoot, mirror), 'utf8');
+    assert.ok(
+      mirrorText.includes('in_stock_only` at its default (`false`)'),
+      `${mirror} missing default false`,
+    );
+    assert.ok(mirrorText.includes('in_stock_only: true'), `${mirror} missing in_stock_only: true`);
+    assert.doesNotMatch(mirrorText, FORBIDDEN_INVERTED_IN_STOCK, mirror);
+    assert.doesNotMatch(mirrorText, /BestPrice Shopping/u, mirror);
+    assert.doesNotMatch(mirrorText, /\bcheapest\b|#1 cheapest/iu, mirror);
+    assert.doesNotMatch(mirrorText, FORBIDDEN_UNPUBLISHED, mirror);
   }
 
   for (const asset of [next.interface.logo, ...next.interface.screenshots]) {

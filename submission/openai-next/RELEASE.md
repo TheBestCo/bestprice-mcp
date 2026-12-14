@@ -28,6 +28,12 @@ workspace (`ui://bestprice/shopping-workspace-v9.html`).
   [identity receipt](../evidence/published-package-identity-2026-11-03.json)).
   `release_notes` explicitly includes the brand-name disclaimer so reviewers can
   waive the portal's automated superlative warning.
+- **Demo recording (`demo_recording_url`):** Intentionally omitted from
+  `.codex-plugin/plugin.json` because the legacy Sep 30 recording
+  (`native-workspace-demo-2026-09-30.mp4`) displayed `"BestPrice OAuth qualification"`,
+  stale four-tool copy, raw product IDs, and broken UI chrome. Omitting it
+  keeps the dashboard field editable so a fresh Widget v9 demo walkthrough
+  can be attached directly in the portal.
 - **Screenshot boundary:** Screenshots containing an identifiable model work
   through ChatGPT's visible-text extraction. The server does not ingest image
   bytes. General compatibility verdicts are not advertised and must not be
@@ -47,9 +53,14 @@ Before clicking Submit in the OpenAI portal:
    `app-6a8d8ed6e2bc8191b3caaf7214f3c981`).
 2. Confirm the live MCP scan discovers all six read-only tools and Widget v9
    (`ui://bestprice/shopping-workspace-v9.html`) with zero blocking findings.
-3. Optionally refresh listing screenshots and the demo video to showcase
-   `check_deal` and `optimize_basket` in Widget v9 alongside the updated starter
-   prompts.
-4. Accept OpenAI's policy attestations and submit. Upload, validation,
+3. Open **Review information → Review details** and **replace or clear** the
+   previously saved 1.2.0 `demo_recording_url` (`native-workspace-demo-2026-09-30.mp4`)
+   with a fresh, directly playable Widget v9 walkthrough showing all six
+   anonymous tools (OpenAI's importer preserves previously saved scalar dashboard
+   values when a field is omitted from the ZIP).
+4. Verify the three listing screenshots reflect live Greek Widget v9 views
+   (Shopping Home / Search, Deal Check verdict + chart, and Basket Optimization
+   split vs single-shop plans) alongside the updated starter prompts.
+5. Accept OpenAI's policy attestations and submit. Upload, validation,
    submission, approval, and publication remain distinct states to verify
    separately.

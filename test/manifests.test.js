@@ -339,7 +339,7 @@ describe('endpoint manifests', () => {
     assert.ok(description && description.length <= 200, 'skill description must be semantic and compact');
     assert.match(description, /without naming BestPrice/iu);
     assert.match(description, /what to buy/iu);
-    assert.match(description, /cheapest delivered price/iu);
+    assert.match(description, /lowest-total-cost delivery/iu);
     assert.match(description, /price is good\/history/iu);
     assert.match(description, /not travel\/services/iu);
     for (const intent of [
@@ -354,11 +354,16 @@ describe('endpoint manifests', () => {
       ...EXPECTED_TOOLS,
       'request_state',
       'skip_clarification',
-      'in_stock_only: false',
+      'in_stock_only` at its default (`false`)',
+      'in_stock_only: true',
       'not the image',
     ]) {
       assert.ok(canonicalSkill.includes(field), `canonical skill missing ${field}`);
     }
+    assert.doesNotMatch(
+      canonicalSkill,
+      /Keep the default in-stock filter|Use in_stock_only: false only|set `in_stock_only: false`|pass `in_stock_only: false`|\bcheapest\b/iu,
+    );
     assert.match(canonicalSkill, /BestPrice does not provide forecasts or target prices\./u);
     assert.match(canonicalSkill, /`get_price_history` is historical only\./u);
     assert.doesNotMatch(
