@@ -350,12 +350,20 @@ describe('endpoint manifests', () => {
     ]) {
       assert.match(canonicalSkill, new RegExp(intent.replace(/[?]/gu, '\\?'), 'iu'), intent);
     }
-    for (const field of ['request_state', 'skip_clarification']) assert.ok(canonicalSkill.includes(field));
+    for (const field of [
+      ...EXPECTED_TOOLS,
+      'request_state',
+      'skip_clarification',
+      'in_stock_only: false',
+      'not the image',
+    ]) {
+      assert.ok(canonicalSkill.includes(field), `canonical skill missing ${field}`);
+    }
     assert.match(canonicalSkill, /BestPrice does not provide forecasts or target prices\./u);
     assert.match(canonicalSkill, /`get_price_history` is historical only\./u);
     assert.doesNotMatch(
       canonicalSkill,
-      /events\/subscribe|events\/unsubscribe|price\.dropped|account linking|optimize_basket/iu,
+      /events\/subscribe|events\/unsubscribe|price\.dropped|account linking|save_shopping_comparison|get_saved_comparisons|update_saved_comparison|comparisons:manage/iu,
     );
     assert.doesNotMatch(
       canonicalSkill,
@@ -390,7 +398,7 @@ describe('endpoint manifests', () => {
     );
     assert.match(readme, /restrict the imported tools to the six listed above\./u);
     assert.doesNotMatch(readme, /to the four (?:research )?tools listed above/iu);
-    assert.match(readme, /ui:\/\/bestprice\/shopping-workspace-v8\.html/u);
+    assert.match(readme, /ui:\/\/bestprice\/shopping-workspace-v9\.html/u);
     assert.doesNotMatch(readme, /ui:\/\/bestprice\/shopping-results-v1\.html/u);
     for (const file of [
       'claude-plugin/README.md',
@@ -478,7 +486,7 @@ describe('endpoint manifests', () => {
     assert.deepEqual(
       lobeHub.resources.map(resource => resource.uri),
       [
-        'ui://bestprice/shopping-workspace-v8.html',
+        'ui://bestprice/shopping-workspace-v9.html',
         'mcp://server-card.json',
         'skill://bestprice-shopping/SKILL.md',
       ],

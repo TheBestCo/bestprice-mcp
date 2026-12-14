@@ -1,5 +1,16 @@
 # BestPrice current release matrix
 
+## 14 December 2026 — ChatGPT App 1.3.0 package preparation and Widget v9
+
+- **Distribution package:** `2.10.0` (canonical Skill synced across root, Cursor, Claude, Agent, and Antigravity copies to cover all six live tools plus `in_stock_only: false` and `request_state`/`skip_clarification` protocols).
+- **Hosted MCP gateway (`1.9.0`):** Serves all six live anonymous read-only tools (`get_shopping_decision`, `search_products`, `compare_offers`, `get_price_history`, `check_deal`, `optimize_basket`) and upgrades the Apps SDK shopping workspace resource to **`ui://bestprice/shopping-workspace-v9.html`** (retaining `ui://bestprice/shopping-workspace-v8.html` as a `resources/read` compatibility alias for active 1.2.0 ChatGPT sessions).
+- **ChatGPT App `1.3.0` candidate (`submission/openai-next/`):**
+  - Preserves the verified published identity (`app-6a8d8ed6e2bc8191b3caaf7214f3c981`, display name **BestPrice**, slug `bestprice-shopping`).
+  - **Auth posture (`noauth`, matching published `1.2.0`):** `submission/openai/.mcp.json` from the published `1.2.0` archive (verified byte-for-byte against the downloaded portal release ZIP) declared no OAuth block. The earlier November 3 `1.3.0` draft had added `extensions.com.openai.auth` (`mixed` / `events:subscribe`) for unpublished saved comparisons and Events. `1.3.0` is now cleanly switched back to anonymous read-only (matching `1.2.0`'s `.mcp.json` and the six live read-only tools), deferring OAuth account linking, MCP Events alerts, and saved comparisons (`comparisons:manage`) cleanly to `1.4.0`.
+  - **Decoupled from unpublished saved comparisons:** Copy (English and `el-GR`), all three Greek `defaultPrompt`s, `review.test_cases` (all six live tools plus negative/edge cases for `check_deal`, `optimize_basket`, and account/order-history/alert refusals), `RELEASE.md`, and `SKILL.md` cover only the six live anonymous read-only tools and Widget `v9`.
+  - **Brand-name disclaimer restored:** `release_notes` explicitly includes `"BestPrice is the established brand and verified business identity, not a ranking or a price guarantee."` to waive the portal's automated superlative warning.
+- **Open manual portal steps before clicking Submit:** Upload the rebuilt `1.3.0` ZIP (`node scripts/package-openai-next.mjs`), confirm the live MCP scan discovers all six read-only tools and Widget `v9`, optionally refresh listing screenshots/demo video to showcase `check_deal` and `optimize_basket`, accept OpenAI policy attestations, and click Submit. Because `1.3.0` is anonymous read-only, no dedicated reviewer account or corporate privacy-policy update for OAuth/Events/saved comparisons blocks `1.3.0` (those remain `1.4.0` gates).
+
 ## 9 November 2026 — production truth and open release gates
 
 The live gateway is **1.9.0**. At 08:16 UTC it served revision

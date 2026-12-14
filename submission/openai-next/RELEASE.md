@@ -4,41 +4,52 @@ This directory is the next package, not the currently published 1.2.0 source in
 `submission/openai`. Keep the published source unchanged until the new version
 has actually been reviewed and published.
 
-The candidate adds deal checking, editable exact-product baskets, separately
-authorized saved comparisons and fixed-product delivered-budget watches. The
-server remains authoritative about what is actually advertised. Saved tools
-require `comparisons:manage`; existing Events grants never gain that permission
-through refresh. The package declares mixed authentication with CIMD. Account
-linking must display the requested scopes accurately.
+## Scope of 1.3.0
 
-The account screens and first-party comparison handoff are implemented in
-BestPrice.gr. The backend stores encrypted requirements and checked snapshots,
-retains an immutable baseline, rejects conflicting updates and expires records
-after 180 days. Recheck does not verify unresolved sizes or requirements.
+1.3.0 scopes the ChatGPT app cleanly to the **six live anonymous read-only
+research tools** (`get_shopping_decision`, `search_products`, `compare_offers`,
+`get_price_history`, `check_deal`, `optimize_basket`) and the **v9** shopping
+workspace (`ui://bestprice/shopping-workspace-v9.html`).
 
-Before submitting, record actual production tool inventory, real published-app
-use, saved-comparison linking/reopen/delete, supported-host subscription/cancel
-and callback qualification. Corporate notice alignment remains distinct from
-implementation facts disclosed in consent. Do not report a test fixture as a
-production callback, or infer publication from a package upload.
+- **Auth posture (`noauth`, matching published 1.2.0):** `submission/openai/.mcp.json`
+  from the published 1.2.0 archive (verified byte-for-byte against the downloaded
+  portal release ZIP) declared no OAuth block. The earlier November 3 draft had
+  added `extensions.com.openai.auth` (`mixed` / `events:subscribe`) for saved
+  comparisons and Events. 1.3.0 restores the clean anonymous `.mcp.json` so all
+  six live read-only tools can ship without a reviewer account or pending OAuth
+  privacy-policy updates.
+- **Deferred to 1.4.0:** Account linking (`events:subscribe`, `comparisons:manage`),
+  MCP Events price watches, and saved comparisons (`save_shopping_comparison`,
+  `get_saved_comparisons`, `update_saved_comparison`) are excluded from 1.3.0
+  copy, starter prompts, review cases, and `SKILL.md` until corporate privacy
+  notice alignment and dedicated reviewer-account qualification are completed.
+- **Brand identity & disclaimer:** Display name stays **BestPrice** and package
+  identity stays `app-6a8d8ed6e2bc8191b3caaf7214f3c981` (see the
+  [identity receipt](../evidence/published-package-identity-2026-11-03.json)).
+  `release_notes` explicitly includes the brand-name disclaimer so reviewers can
+  waive the portal's automated superlative warning.
+- **Screenshot boundary:** Screenshots containing an identifiable model work
+  through ChatGPT's visible-text extraction. The server does not ingest image
+  bytes. General compatibility verdicts are not advertised and must not be
+  promised.
 
-Screenshots containing an identifiable model work through ChatGPT's visible-text
-extraction. The server does not ingest the original image. General compatibility
-verdicts are not advertised. The package must not promise those as implemented.
+## Packaging and portal steps
 
 Build the review archive with `node scripts/package-openai-next.mjs`. The command
-writes the ZIP and a SHA-256/source-file receipt to `/tmp`; credentials and this
-release note are excluded. OpenAI submission and publication are receiving
-states to verify separately.
+validates package invariants and writes `/tmp/bestprice-plugin-1.3.0.zip` and
+`/tmp/bestprice-plugin-1.3.0-receipt.json`; credentials and this release note
+are excluded.
 
-The November 3 portal download verified that the current listing uses package
-name `app-6a8d8ed6e2bc8191b3caaf7214f3c981`, despite its newer listing ID.
-The candidate preserves that downloaded package identity. See the exact
-[identity receipt](../evidence/published-package-identity-2026-11-03.json).
+Before clicking Submit in the OpenAI portal:
 
-The candidate was uploaded to the existing plugin as draft
-`appsub_6aea2de53a088191a4df87d30b438621`. Its skill checks passed; no
-blocking metadata finding remained. A receiving download matches all seven
-source files byte for byte. The non-blocking brand-name finding is retained
-in the [draft receipt](../evidence/openai-1.3-draft-2026-11-03.json). No new
-policy attestations were accepted and the draft has not been submitted.
+1. Upload the newly built 1.3.0 ZIP over the existing `BestPrice` app
+   (`asdk_app_6ad82ceb86108191ac9cd6b08197aabd`, package
+   `app-6a8d8ed6e2bc8191b3caaf7214f3c981`).
+2. Confirm the live MCP scan discovers all six read-only tools and Widget v9
+   (`ui://bestprice/shopping-workspace-v9.html`) with zero blocking findings.
+3. Optionally refresh listing screenshots and the demo video to showcase
+   `check_deal` and `optimize_basket` in Widget v9 alongside the updated starter
+   prompts.
+4. Accept OpenAI's policy attestations and submit. Upload, validation,
+   submission, approval, and publication remain distinct states to verify
+   separately.

@@ -1,50 +1,153 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { BRAND_DISCLAIMER, PACKAGE_FILES, packageOpenAiNext } from '../scripts/package-openai-next.mjs';
 import { parseSkillFrontmatter } from '../scripts/validate-manifests.mjs';
 
 const root = fileURLToPath(new URL('../submission/', import.meta.url));
 const json = file => JSON.parse(readFileSync(path.join(root, file), 'utf8'));
 
-test('the next OpenAI package keeps the published identity and declares scoped mixed auth without credentials', () => {
+const LIVE_SIX_TOOLS = [
+  'get_shopping_decision',
+  'search_products',
+  'compare_offers',
+  'get_price_history',
+  'check_deal',
+  'optimize_basket',
+];
+
+const FORBIDDEN_UNPUBLISHED =
+  /save_shopping_comparison|get_saved_comparisons|update_saved_comparison|comparisons:manage|events:subscribe|events\/subscribe|events\/unsubscribe|price\.dropped|offer\.matches|expected_version/iu;
+
+test('the 1.3.0 OpenAI package preserves published identity, stays anonymous read-only, and covers all six live tools', () => {
   const current = json('openai/.codex-plugin/plugin.json');
-  const next = json('openai-next/.codex-plugin/plugin.json');
+  const nextRaw = readFileSync(path.join(root, 'openai-next/.codex-plugin/plugin.json'), 'utf8');
+  const next = JSON.parse(nextRaw);
+
   assert.equal(current.version, '1.2.0');
   assert.equal(next.version, '1.3.0');
-  assert.ok([...next.interface.shortDescription].length <= 30);
-  assert.ok([...next.extensions['com.openai'].publication.translations['el-GR'].subtitle].length <= 30);
   assert.equal(next.name, current.name);
   assert.equal(next.name, 'app-6a8d8ed6e2bc8191b3caaf7214f3c981');
-  const servers = json('openai-next/.mcp.json').mcpServers;
+  assert.equal(next.interface.displayName, 'BestPrice');
+  assert.equal(next.interface.developerName, 'BestPrice');
+  assert.doesNotMatch(nextRaw, /BestPrice Shopping/u);
+
+  assert.ok([...next.interface.shortDescription].length <= 30);
+  const el = next.extensions['com.openai'].publication.translations['el-GR'];
+  assert.ok([...el.subtitle].length <= 30);
+  assert.ok(el.description.length > 100);
+
+  // Three self-contained Greek starter prompts covering decision, deal check, and basket/comparison.
+  const prompts = next.interface.defaultPrompt;
+  assert.equal(prompts.length, 3);
+  for (const prompt of prompts) {
+    assert.ok([...prompt].length <= 128, prompt);
+    assert.doesNotMatch(prompt, /αποθήκευσ|αποθηκευμέν/iu, prompt);
+  }
+  assert.match(prompts[1], /€|ευρώ/u);
+  assert.match(prompts[2], /11527/u);
+
+  // Brand-name disclaimer and Widget v9 reference in release_notes.
+  const releaseNotes = next.extensions['com.openai'].publication.release_notes;
+  assert.ok(releaseNotes.startsWith('Version 1.3.0 '));
+  assert.ok(releaseNotes.includes(BRAND_DISCLAIMER));
+  assert.ok(releaseNotes.includes('ui://bestprice/shopping-workspace-v9.html'));
+
+  // Auth posture matches published 1.2.0 (.mcp.json has no OAuth / mixed auth block or credentials).
+  const currentMcp = json('openai/.mcp.json');
+  const nextMcp = json('openai-next/.mcp.json');
+  assert.deepEqual(nextMcp, currentMcp);
+  const servers = nextMcp.mcpServers;
   assert.equal(Object.keys(servers).length, 1);
   const [server] = Object.values(servers);
   assert.equal(server.url, 'https://mcp.bestprice.gr/mcp');
-  assert.deepEqual(server.extensions['com.openai'].auth, {
-    type: 'mixed',
-    client: { mode: 'cimd' },
-    baseScopes: ['events:subscribe'],
-  });
+  assert.equal(server.extensions, undefined);
   assert.doesNotMatch(
     JSON.stringify(servers),
     /clientSecret|access_token|refresh_token|gateway_secret|password/iu,
   );
+
+  // Review test cases cover all 6 live tools + key negative/edge probes.
+  const review = next.extensions['com.openai'].review;
+  const positive = review.test_cases.positive;
+  const negative = review.test_cases.negative;
+  assert.equal(positive.length, 6);
+  assert.deepEqual(positive.map(tc => tc.tools_triggered).sort(), [...LIVE_SIX_TOOLS].sort());
+  const productIds = JSON.stringify(positive).match(/bp_[0-9]+/gu) ?? [];
+  assert.ok(productIds.length >= 4);
+  for (const productId of productIds) {
+    assert.match(productId, /^bp_[0-9]{10}$/u);
+    const numeric = Number(productId.slice(3));
+    assert.ok(numeric > 2_147_483_648 && numeric <= 4_294_967_295, productId);
+  }
+  const checkDealCase = positive.find(tc => tc.tools_triggered === 'check_deal');
+  assert.match(checkDealCase.prompt, /bp_[0-9]{10}/u);
+  assert.match(checkDealCase.prompt, /€|ευρώ/u);
+  const basketCase = positive.find(tc => tc.tools_triggered === 'optimize_basket');
+  assert.ok((basketCase.prompt.match(/bp_[0-9]{10}/gu) ?? []).length >= 2);
+  assert.match(basketCase.prompt, /11527/u);
+
+  assert.ok(negative.length >= 6);
+  for (const tc of negative) {
+    assert.deepEqual(Object.keys(tc).sort(), ['description', 'prompt']);
+  }
+  const negativeText = JSON.stringify(negative);
+  assert.match(negativeText, /checkout|pay/iu);
+  assert.match(negativeText, /vape|nicotine/iu);
+  assert.match(negativeText, /παραγγελιών|λογαριασμ|account/iu);
+  assert.match(negativeText, /optimize_basket|καλάθι/iu);
+  assert.match(negativeText, /check_deal|προσφορά/iu);
+
+  // Zero unpublished saved-comparison or OAuth/Events promises in plugin.json or SKILL.md.
+  assert.doesNotMatch(nextRaw, FORBIDDEN_UNPUBLISHED);
+
   const skillPath = path.join(root, 'openai-next/skills/bestprice-shopping/SKILL.md');
   const skill = readFileSync(skillPath, 'utf8');
-  assert.equal(parseSkillFrontmatter(skill, skillPath).name, 'bestprice-shopping');
-  for (const boundary of [
-    'comparisons:manage',
-    'events:subscribe',
-    'expected_version',
+  const frontmatter = parseSkillFrontmatter(skill, skillPath);
+  assert.equal(frontmatter.name, 'bestprice-shopping');
+  assert.ok(frontmatter.description.length <= 200);
+  assert.match(frontmatter.description, /without naming BestPrice/iu);
+  assert.match(frontmatter.description, /what to buy/iu);
+  assert.match(frontmatter.description, /compare prices/iu);
+  assert.match(frontmatter.description, /price history/iu);
+  assert.match(frontmatter.description, /check a deal/iu);
+  assert.match(frontmatter.description, /optimize a basket/iu);
+  assert.doesNotMatch(skill, FORBIDDEN_UNPUBLISHED);
+  for (const required of [
+    ...LIVE_SIX_TOOLS,
+    'request_state',
+    'skip_clarification',
+    'in_stock_only: false',
     'Unknown shipping',
-    '180 days',
     'not the image',
-  ])
-    assert.ok(skill.includes(boundary), boundary);
+  ]) {
+    assert.ok(skill.includes(required), `openai-next SKILL.md missing: ${required}`);
+  }
+
   for (const asset of [next.interface.logo, ...next.interface.screenshots]) {
     const resolved = path.resolve(root, 'openai-next', asset);
     assert.ok(existsSync(resolved));
     assert.ok(realpathSync(resolved).startsWith(path.join(root, 'openai-next') + path.sep));
   }
+});
+
+test('package-openai-next builds a valid 1.3.0 ZIP with the exact seven source files and SHA-256 receipt', async t => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'bp-openai-next-pkg-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const receipt = await packageOpenAiNext({ outputDir: dir });
+  assert.equal(receipt.version, '1.3.0');
+  assert.equal(receipt.app, 'app-6a8d8ed6e2bc8191b3caaf7214f3c981');
+  assert.equal(receipt.status, 'prepared_not_submitted');
+  assert.match(receipt.sha256, /^[a-f0-9]{64}$/u);
+  assert.deepEqual(Object.keys(receipt.files).sort(), [...PACKAGE_FILES].sort());
+  const entries = execFileSync('zipinfo', ['-1', receipt.archive], { encoding: 'utf8' })
+    .trim()
+    .split('\n')
+    .sort();
+  assert.deepEqual(entries, [...PACKAGE_FILES].sort());
 });

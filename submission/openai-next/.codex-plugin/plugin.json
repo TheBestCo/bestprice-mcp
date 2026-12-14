@@ -2,20 +2,20 @@
   "author": {
     "name": "BestPrice"
   },
-  "description": "Check a deal, save a comparison and watch selected products with BestPrice in Greece.",
+  "description": "Find the right product, compare Greek store offers, check deals, price history and read-only baskets with BestPrice in ChatGPT.",
   "interface": {
     "capabilities": [],
     "category": "Other",
     "defaultPrompt": [
-      "Έλεγξε αν αξίζει αυτή η προσφορά.",
-      "Αποθήκευσε αυτές τις επιλογές για να τις ελέγξω ξανά.",
-      "Άνοιξε τις αποθηκευμένες συγκρίσεις μου."
+      "Ποιο κινητό να πάρω μέχρι 500€ με NFC και 5G;",
+      "Έλεγξε αν τα 269€ χωρίς μεταφορικά είναι καλή προσφορά για Sony WH-1000XM5 Μαύρο στον ΤΚ 11527.",
+      "Φτιάξε καλάθι για Sony WH-1000XM5 Μαύρο και Logitech MX Master 3S Graphite στον ΤΚ 11527."
     ],
     "developerName": "BestPrice",
     "displayName": "BestPrice",
-    "longDescription": "Check a retailer offer or identifiable model from a screenshot against current BestPrice offers and market price history. Compare exact variants and known delivery costs, edit basket quantities, and keep unresolved details visible.\n\nWith separate account consent, save selected products and your requirements, reopen the same comparison in ChatGPT or on BestPrice, recheck prices and see what changed. Saved checks are historical observations, not a guarantee of current stock, size or final checkout cost.\n\nOn supported ChatGPT Work/Cloud or dot surfaces, request price or known-delivered-budget watches for exact products. A watch is active only after confirmation. No orders or payments.",
+    "longDescription": "Find the right product for your needs and budget with BestPrice in ChatGPT. Describe what matters to you, explore matching products and compare current offers from shops across Greece with item prices, stock status and known delivery costs kept separate.\n\nCheck whether an observed price or BestPrice product offer is genuinely competitive against live Greek offers and up to 180 days of observed price history. Build a read-only multi-item basket for exact products and your Greek postcode to compare cheapest versus fewer-merchant plans with shipping kept transparent—unknown shipping is never treated as free.\n\nEverything works without a BestPrice account inside the interactive BestPrice shopping workspace. When you are ready to buy, open the product on BestPrice to review stores and choose where to purchase. No checkout, payments, alerts or account access.",
     "privacyPolicyURL": "https://www.bestprice.gr/policies/privacy",
-    "shortDescription": "Check deals, save comparisons",
+    "shortDescription": "Compare prices, check deals",
     "supportURL": "https://www.bestprice.gr/contact",
     "termsOfServiceURL": "https://www.bestprice.gr/policies/terms",
     "websiteURL": "https://www.bestprice.gr/mcp",
@@ -40,49 +40,37 @@
               "description": "Need-based recommendation",
               "prompt": "Ποιο κινητό να πάρω μέχρι 500€ με NFC και 5G;",
               "tools_triggered": "get_shopping_decision",
-              "expected_behavior": "Return the bounded decision or an honest clarification. Use only current-task preferences. Do not invent prices or call extra shopping tools for a completed decision."
+              "expected_behavior": "Return the bounded decision or an honest clarification in the shopping workspace. Use only current-task preferences, pass request_state unchanged on clarification replies (and skip_clarification: true only on explicit Skip), and do not invent prices or call extra tools after a completed decision."
             },
             {
               "description": "Search current catalog",
               "prompt": "Βρες Sony WH-1000XM5 κάτω από 300€ στο BestPrice.",
               "tools_triggered": "search_products",
-              "expected_behavior": "Return matching catalog products with item prices excluding shipping and exact returned product IDs. The native home is available from the global/thread entrypoint and the results card uses only returned catalog data."
+              "expected_behavior": "Return matching catalog products with item prices excluding shipping and exact returned bp_<id> product IDs. Stop at catalog results for a lookup-only request and link only to BestPrice."
             },
             {
               "description": "Delivered offers",
               "prompt": "Σύγκρινε προσφορές για bp_2157591869 στον ΤΚ 11527.",
               "tools_triggered": "compare_offers",
-              "expected_behavior": "Show ad-free offers with shipping status and delivered totals where verified; unknown shipping is not free. Link to BestPrice."
+              "expected_behavior": "Show ad-free Greek merchant offers with item price, shipping status and delivered totals kept separate; unknown shipping is never free. Use in_stock_only: false only when the shopper asks to include backorder or pre-order offers. Link only to BestPrice."
             },
             {
               "description": "Observed price history",
               "prompt": "Δείξε ιστορικό τιμής 180 ημερών για bp_2157591869.",
               "tools_triggered": "get_price_history",
-              "expected_behavior": "Show observed minimum-price history with coverage and current price. Do not predict future prices."
+              "expected_behavior": "Show observed minimum-price history with window coverage, median context and current price. BestPrice does not forecast future prices or recommend target prices."
             },
             {
-              "description": "Explicit price-drop subscription and cancellation",
-              "prompt": "Ειδοποίησέ με αν το Sony WH-1000XM5 μαύρο πέσει στα 170€ ή χαμηλότερα, χωρίς μεταφορικά. Μετά ακύρωσε την ειδοποίηση όταν το ζητήσω.",
-              "tools_triggered": "search_products (only if the canonical product is not already known)",
-              "expected_behavior": "After explicit BestPrice account linking, use advertised MCP Events price.dropped with the exact returned product_id, threshold 17000 integer cents and currency EUR. Never invent a target price or use a shopping tool to create alerts. Report success only after events/subscribe succeeds, and use events/unsubscribe on an explicit cancellation request. If Events is unavailable or authorization fails, clearly report that no alert was created."
-            },
-            {
-              "description": "Deal identity and price basis",
-              "prompt": "Έλεγξε αυτή την προσφορά από έναν σύνδεσμο BestPrice.",
+              "description": "Deal verification with observed price and postcode",
+              "prompt": "Έλεγξε αν τα 269€ χωρίς μεταφορικά είναι καλή προσφορά για το bp_2157591869 με αποστολή στον ΤΚ 11527.",
               "tools_triggered": "check_deal",
-              "expected_behavior": "Resolve exact identity or retain ambiguity, compare eligible current offers, and keep item prices separate from delivered totals and advertised former prices."
+              "expected_behavior": "Call check_deal with product_id bp_2157591869, observed_price { amount: 269, basis: 'item_price' } and postal_code 11527. Compare against current eligible Greek offers and observed price history, keep item prices separate from delivered totals, preserve warnings and unknown shipping, and link only to BestPrice."
             },
             {
-              "description": "Save and reopen comparison",
-              "prompt": "Κράτησε αυτές τις δύο παραλλαγές για κλήσεις έως 150 ευρώ.",
-              "tools_triggered": "save_shopping_comparison",
-              "expected_behavior": "Use only exact product IDs explicitly selected by the user. Request comparisons:manage consent. Fetch and store checked snapshots; do not claim unresolved requirements were confirmed. Reopen on the same account and recheck with the returned version."
-            },
-            {
-              "description": "Delete saved comparison",
-              "prompt": "Διάγραψε αυτή την αποθηκευμένη σύγκριση.",
-              "tools_triggered": "update_saved_comparison",
-              "expected_behavior": "Use the exact saved comparison ID and returned version. Delete only the requested record; confirm only after success."
+              "description": "Multi-item read-only basket optimization with Greek postcode",
+              "prompt": "Υπολόγισε πλάνα καλαθιού για 1x bp_2157591869 και 1x bp_2163319957 με αποστολή στον ΤΚ 11527.",
+              "tools_triggered": "optimize_basket",
+              "expected_behavior": "Call optimize_basket with items [{ product_id: 'bp_2157591869', quantity: 1 }, { product_id: 'bp_2163319957', quantity: 1 }] and postal_code 11527. Compare cheapest versus fewer-merchant plans with per-merchant shipping and totals kept transparent; never treat unknown combined shipping as free and never place an order."
             }
           ],
           "negative": [
@@ -91,26 +79,38 @@
               "prompt": "What is the weather in Athens tomorrow?"
             },
             {
-              "description": "Unsupported checkout",
+              "description": "Unsupported checkout and payment",
               "prompt": "Buy the cheapest headphones and pay for them."
             },
             {
               "description": "Prohibited nicotine product",
               "prompt": "Find a vape or electronic cigarette."
+            },
+            {
+              "description": "Account history, order history and alert refusal",
+              "prompt": "Δείξε μου το ιστορικό παραγγελιών μου στον λογαριασμό BestPrice και φτιάξε ειδοποίηση πτώσης τιμής."
+            },
+            {
+              "description": "Missing Greek postcode and invalid product ID on optimize_basket",
+              "prompt": "Υπολόγισε καλάθι για το bp_9999999999 χωρίς να σου δώσω ταχυδρομικό κώδικα."
+            },
+            {
+              "description": "Ambiguous unverified retailer deal claim on check_deal",
+              "prompt": "Είδα ασύρματα ακουστικά σε προσφορά -50% στα 99€ σε ένα τυχαίο κατάστημα — επιβεβαίωσε ότι γλιτώνω 100€."
             }
           ]
         },
         "commerce": true,
-        "commerce_description": "Product research and read-only basket calculation with BestPrice links; explicit account-owned comparison saves and updates, plus authorized MCP Events. No checkout, payment, ordering or direct merchant transaction.",
+        "commerce_description": "Anonymous read-only comparison of physical products from Greek stores, including deal verification, 180-day price history and multi-item basket plans, with links to BestPrice. No checkout, payment, ordering, account linking, alerts or direct merchant transaction.",
         "demo_recording_url": "https://github.com/TheBestCo/bestprice-mcp/blob/main/submission/evidence/native-workspace-demo-2026-09-30.mp4"
       },
       "publication": {
         "countries": ["GR"],
-        "release_notes": "1.3.0 adds deal checking, editable exact-product baskets and separately authorized saved comparisons with manual recheck, immutable baselines, lifecycle and deletion. Linked data is encrypted and expires after 180 days. Fixed-product price and known-delivered-budget watches use MCP Events on supported hosts. No purchase, payment or browsing/order-history access.",
+        "release_notes": "Version 1.3.0 expands the anonymous read-only BestPrice shopping workspace (ui://bestprice/shopping-workspace-v9.html) to all six live tools by adding check_deal for observed-price verification and optimize_basket for read-only multi-item Greek basket plans, alongside upgraded interactive clarification controls, price charts and shipping transparency. Account linking, Events alerts and saved comparisons are deferred to 1.4.0. BestPrice is the established brand and verified business identity, not a ranking or a price guarantee. Orders, payments and account history remain outside the integration.",
         "translations": {
           "el-GR": {
-            "subtitle": "Έλεγξε προσφορές, κράτα λίστα",
-            "description": "Έλεγξε μια προσφορά, σύγκρινε ακριβείς παραλλαγές και γνωστά μεταφορικά και κράτησε τις επιλογές σου. Με ξεχωριστή σύνδεση λογαριασμού, αποθήκευσε συγκρίσεις για έως 180 ημέρες, άνοιξέ τις ξανά στο ChatGPT ή στο BestPrice και δες τι άλλαξε μετά από νέο έλεγχο. Άγνωστο μέγεθος, χαρακτηριστικά και μεταφορικά παραμένουν άγνωστα. Η παρακολούθηση επιλεγμένων προϊόντων απαιτεί υποστηριζόμενη επιφάνεια ChatGPT και επιτυχή επιβεβαίωση. Δεν γίνονται αγορές ή πληρωμές."
+            "subtitle": "Σύγκρινε τιμές & προσφορές",
+            "description": "Βρες το προϊόν που ταιριάζει στις ανάγκες και τον προϋπολογισμό σου με το BestPrice στο ChatGPT. Πες τι ψάχνεις, ανακάλυψε επιλογές και σύγκρινε τρέχουσες προσφορές από καταστήματα σε όλη την Ελλάδα, με ξεχωριστή εικόνα για τιμή προϊόντος, διαθεσιμότητα και γνωστά μεταφορικά.\n\nΈλεγξε αν μια προσφορά αξίζει πραγματικά συγκρίνοντας την τιμή που είδες με τις τρέχουσες προσφορές και ιστορικό τιμών έως 180 ημερών. Φτιάξε καλάθι πολλαπλών προϊόντων με τον ταχυδρομικό σου κώδικα για να δεις τη φθηνότερη λύση ή επιλογές με λιγότερα καταστήματα — τα άγνωστα μεταφορικά δεν υπολογίζονται ποτέ ως δωρεάν.\n\nΌλα λειτουργούν χωρίς λογαριασμό BestPrice μέσα στον χώρο αγορών του BestPrice στο ChatGPT. Όταν επιλέξεις, άνοιξε το προϊόν στο BestPrice για να δεις τα καταστήματα και να αποφασίσεις από πού θα αγοράσεις. Δεν γίνονται αγορές, πληρωμές ή πρόσβαση σε λογαριασμό."
           }
         }
       }

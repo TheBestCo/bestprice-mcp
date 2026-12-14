@@ -63,7 +63,7 @@ After saving the configuration:
 3. A safe verification request is:
    `Find Sony WH-1000XM5 in Greece.`
 4. The server may also expose MCP resources, including its server card,
-   optional shopping-workspace UI (`ui://bestprice/shopping-workspace-v8.html`), and the BestPrice Shopping Skill.
+   optional shopping-workspace UI (`ui://bestprice/shopping-workspace-v9.html`), and the BestPrice Shopping Skill.
 
 ## Scope
 
