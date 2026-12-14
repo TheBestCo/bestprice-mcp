@@ -18,7 +18,7 @@ export const BRAND_DISCLAIMER =
   'BestPrice is the established brand and verified business identity, not a ranking or a price guarantee.';
 
 const FORBIDDEN_UNPUBLISHED =
-  /save_shopping_comparison|get_saved_comparisons|update_saved_comparison|comparisons:manage|events:subscribe|events\/subscribe|events\/unsubscribe|price\.dropped|offer\.matches|expected_version/iu;
+  /save_shopping_comparison|get_saved_comparisons|update_saved_comparison|saved comparisons?|comparisons:manage|events:subscribe|events\/subscribe|events\/unsubscribe|events alerts?|price\.dropped|offer\.matches|expected_version|1\.4\.0/iu;
 
 const FORBIDDEN_SECRETS = /clientSecret|access_token|refresh_token|gateway_secret|password/iu;
 

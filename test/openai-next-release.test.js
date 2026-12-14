@@ -22,7 +22,7 @@ const LIVE_SIX_TOOLS = [
 ];
 
 const FORBIDDEN_UNPUBLISHED =
-  /save_shopping_comparison|get_saved_comparisons|update_saved_comparison|comparisons:manage|events:subscribe|events\/subscribe|events\/unsubscribe|price\.dropped|offer\.matches|expected_version/iu;
+  /save_shopping_comparison|get_saved_comparisons|update_saved_comparison|saved comparisons?|comparisons:manage|events:subscribe|events\/subscribe|events\/unsubscribe|events alerts?|price\.dropped|offer\.matches|expected_version|1\.4\.0/iu;
 
 test('the 1.3.0 OpenAI package preserves published identity, stays anonymous read-only, and covers all six live tools', () => {
   const current = json('openai/.codex-plugin/plugin.json');
