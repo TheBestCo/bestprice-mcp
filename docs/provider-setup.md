@@ -38,7 +38,7 @@ const response = await client.responses.create({
   tools: [{
     type: 'mcp',
     server_label: 'bestprice',
-    server_description: 'Read-only shopping decisions, product search, offers, and price history for Greece.',
+    server_description: 'Read-only Greek shopping decisions, search, offers, price history, deal checks, and basket plans.',
     server_url: 'https://mcp.bestprice.gr/mcp',
     require_approval: 'never',
     allowed_tools: ['get_shopping_decision', 'search_products', 'compare_offers', 'get_price_history', 'optimize_basket', 'check_deal'],
@@ -50,7 +50,7 @@ The [BestPrice app for ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6ad8
 Developer mode can still use this endpoint as a custom connector on accounts that support custom
 connectors; that is a separate setup path.
 
-The live server also publishes the canonical BestPrice Shopping Skill through the final MCP Skills
+The live server also publishes the canonical BestPrice shopping skill through the final MCP Skills
 extension (`io.modelcontextprotocol/skills`) on protocol `2026-07-28`. A Skills-aware scanner can
 enumerate it with `skills/list`, fetch its manifest with `skills/get`, and verify the exact
 `skill://bestprice-shopping/SKILL.md` bytes through `resources/read`. OpenAI plugin scanning can
@@ -181,7 +181,7 @@ select **Remote**. Enter:
 - MCP server URL: `https://mcp.bestprice.gr/mcp`
 - Authentication: `None`
 - Transport: `Streamable HTTP`
-- Description: `Read-only shopping decisions, product search, offers, and price history for Greece.`
+- Description: `Read-only Greek shopping decisions, search, offers, price history, deal checks, and basket plans.`
 - Icon: [`assets/bestprice-mcp-logo-1024.png`](../assets/bestprice-mcp-logo-1024.png)
 
 The square icon is 35 KB, below Perplexity's 128 KB limit. After adding the
@@ -395,7 +395,7 @@ onboarding wizard. On the agent's **Tools** page, choose **Add a tool > New tool
 > Model Context Protocol**, then enter:
 
 - Server name: `BestPrice`
-- Server description: `Read-only shopping decisions, product search, offers, and price history for Greece.`
+- Server description: `Read-only Greek shopping decisions, search, offers, price history, deal checks, and basket plans.`
 - Server URL: `https://mcp.bestprice.gr/mcp`
 - Authentication: `None`
 

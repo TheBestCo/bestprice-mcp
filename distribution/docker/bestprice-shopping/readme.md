@@ -1,6 +1,6 @@
 # BestPrice
 
-Read-only shopping decisions, product search, live offers, delivered totals, and price history for Greece. No BestPrice account or API key.
+Read-only shopping decisions, product search, live offers with delivered totals, price history, deal checks, and basket plans for Greece. No BestPrice account or API key.
 
 - Name: BestPrice (`bestprice-shopping`)
 - Endpoint: https://mcp.bestprice.gr/mcp

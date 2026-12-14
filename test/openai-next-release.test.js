@@ -6,7 +6,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { BRAND_DISCLAIMER, PACKAGE_FILES, packageOpenAiNext } from '../scripts/package-openai-next.mjs';
+import {
+  assertBalancedScreenshot,
+  BRAND_DISCLAIMER,
+  PACKAGE_FILES,
+  packageOpenAiNext,
+  readImageDimensions,
+  SCREENSHOT_BOUNDS,
+} from '../scripts/package-openai-next.mjs';
 import { parseSkillFrontmatter } from '../scripts/validate-manifests.mjs';
 
 const root = fileURLToPath(new URL('../submission/', import.meta.url));
@@ -210,7 +217,91 @@ test('the 1.3.0 OpenAI package preserves published identity, stays anonymous rea
       false,
       `1.3.0 screenshot must not reuse stale 1.2.0 capture: ${screenshot}`,
     );
+    const dims = assertBalancedScreenshot(nextBytes, screenshot);
+    assert.ok(dims.height <= SCREENSHOT_BOUNDS.maxHeight, `${screenshot}: ${dims.width}x${dims.height}`);
+    assert.ok(
+      dims.height / dims.width <= SCREENSHOT_BOUNDS.maxHeightToWidthRatio,
+      `${screenshot}: ratio ${(dims.height / dims.width).toFixed(2)}`,
+    );
   }
+});
+
+test('screenshot dimension guardrail accepts balanced 1.2.0 gallery captures and rejects tall skyscrapers', () => {
+  const pngHeader = (width, height) => {
+    const buf = Buffer.alloc(24);
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(buf, 0);
+    buf.writeUInt32BE(width, 16);
+    buf.writeUInt32BE(height, 20);
+    return buf;
+  };
+  const jpegHeader = (width, height) => {
+    const buf = Buffer.alloc(24);
+    buf[0] = 0xff;
+    buf[1] = 0xd8;
+    buf[2] = 0xff;
+    buf[3] = 0xc0;
+    buf.writeUInt16BE(11, 4);
+    buf[6] = 8;
+    buf.writeUInt16BE(height, 7);
+    buf.writeUInt16BE(width, 9);
+    buf[15] = 0xff;
+    buf[16] = 0xd9;
+    return buf;
+  };
+
+  for (const screenshot of [
+    'assets/native-home.jpg',
+    'assets/native-offers.jpg',
+    'assets/native-history.png',
+  ]) {
+    const bytes = readFileSync(path.resolve(root, 'openai', screenshot));
+    const dims = assertBalancedScreenshot(bytes, `1.2.0:${screenshot}`);
+    assert.equal(dims.width, 706);
+  }
+
+  assert.deepEqual(readImageDimensions(pngHeader(706, 840)), { format: 'png', width: 706, height: 840 });
+  assert.deepEqual(readImageDimensions(jpegHeader(706, 840)), { format: 'jpeg', width: 706, height: 840 });
+  assertBalancedScreenshot(pngHeader(706, 860), 'balanced-png');
+  assertBalancedScreenshot(jpegHeader(706, 860), 'balanced-jpeg');
+
+  assert.throws(
+    () => assertBalancedScreenshot(jpegHeader(706, 2089), 'skyscraper-offers.jpg'),
+    /height out of bounds|aspect ratio too tall/u,
+  );
+  assert.throws(
+    () => assertBalancedScreenshot(pngHeader(706, 1176), 'tall-history.png'),
+    /height out of bounds|aspect ratio too tall/u,
+  );
+  assert.throws(
+    () => assertBalancedScreenshot(pngHeader(640, 950), 'narrow-tall-ratio.png'),
+    /aspect ratio too tall/u,
+  );
+});
+
+test('repo-root server.json and .codex-plugin/plugin.json stay synced to all six live tools with clean copy', () => {
+  const rootServerRaw = readFileSync(path.join(repoRoot, 'server.json'), 'utf8');
+  const rootCodexRaw = readFileSync(path.join(repoRoot, '.codex-plugin/plugin.json'), 'utf8');
+  const rootPluginRaw = readFileSync(path.join(repoRoot, 'plugin.json'), 'utf8');
+  const identity = repoJson('distribution/identity.json');
+  const rootServer = JSON.parse(rootServerRaw);
+  const rootCodex = JSON.parse(rootCodexRaw);
+
+  for (const [label, raw] of [
+    ['server.json', rootServerRaw],
+    ['.codex-plugin/plugin.json', rootCodexRaw],
+    ['plugin.json', rootPluginRaw],
+  ]) {
+    assert.doesNotMatch(raw, /BestPrice Shopping/u, label);
+    assert.doesNotMatch(raw, /\bcheapest\b|#1 cheapest/iu, label);
+    assert.doesNotMatch(raw, FORBIDDEN_UNPUBLISHED, label);
+  }
+
+  assert.equal(rootServer.description, identity.shortDescription);
+  assert.equal(rootCodex.description, identity.shortDescription);
+  assert.match(rootServer.description, /deal checks/iu);
+  assert.match(rootServer.description, /basket plans/iu);
+  assert.match(rootCodex.interface.longDescription, /deal checks/iu);
+  assert.match(rootCodex.interface.longDescription, /basket plans/iu);
 });
 
 test('package-openai-next builds a valid 1.3.0 ZIP with the exact seven source files and SHA-256 receipt', async t => {

@@ -3,12 +3,12 @@
   "schema_version": "v2.4",
   "name_for_human": "BestPrice",
   "namespace": "BestPrice",
-  "description_for_human": "Read-only shopping decisions, product search, offers, and price history for Greece.",
-  "description_for_model": "Read-only shopping decisions, product search, live offers, delivered totals, and price history for Greece. No BestPrice account or API key. Call these tools only for physical products sold in Greece. Do not invent a product id, a delivered price, or a merchant URL.",
+  "description_for_human": "Read-only Greek shopping decisions, search, offers, price history, deal checks, and basket plans.",
+  "description_for_model": "Read-only shopping decisions, product search, live offers with delivered totals, price history, deal checks, and basket plans for Greece. No BestPrice account or API key. Call these tools only for physical products sold in Greece. Do not invent a product id, a delivered price, or a merchant URL.",
   "functions": [
     {
       "name": "get_shopping_decision",
-      "description": "Provides read-only shopping recommendations, product comparisons, purchase-timing context, and basket plans for physical products sold in Greece. Accepts only a concise current shopping request with a budget, required specifications, and relevant corrections, excluding chat transcripts and unrelated personal data. Uses the same Shopping Brain as BestPrice Ask and returns selected products, reasons, tradeoffs, typed catalog attributes, checked offer and historical-price context, evidence references, and unknowns. Each product-family decision starts with one bounded catalog page and returns at most four candidates per slot. A failed recommendation may check a small set of externally discovered models against BestPrice. Basket plans accept two to five supported product-family slots under one aggregate budget, or at least two exact grouped bp_<id> products, and require a five-digit Greek delivery postcode. Product prices exclude shipping; unknown delivery costs remain unknown. Unsupported or unidentified basket categories require clarification. Does not place orders, create alerts, access account history, or predict future prices.",
+      "description": "Provides read-only shopping recommendations, product comparisons, purchase-timing context, and basket plans for physical products sold in Greece. Accepts only a concise current shopping request with a budget, required specifications, and relevant corrections, excluding chat transcripts and unrelated personal data. Uses the same Shopping Brain as BestPrice Ask and returns selected products, reasons, tradeoffs, typed catalog attributes, checked offer and historical-price context, evidence references, and unknowns. Each product-family decision starts with one bounded catalog page and returns at most four candidates per slot. A failed recommendation may check a small set of externally discovered models against BestPrice. Basket plans accept two to five product slots, or several units of one product, under one aggregate budget or a budget per item, or at least two exact grouped bp_<id> products, and require a five-digit Greek delivery postcode. Product prices exclude shipping; unknown delivery costs remain unknown. A basket item in a category the Shopping Brain does not cover is named and left out of the plan; unidentified items, or a basket that must include every item, require clarification. Does not place orders, create alerts, access account history, or predict future prices.",
       "capabilities": {
         "security_info": {
           "data_handling": ["GetPublicData"]
@@ -44,7 +44,7 @@
     },
     {
       "name": "optimize_basket",
-      "description": "Calculates read-only basket plans for exact grouped BestPrice product IDs delivered to a Greek postcode. Compares cheapest, fewer-merchant, and balanced reliability-and-cost plans within the requested merchant ceiling and rating floor. Returns public store names and cost breakdowns; unknown shipping leaves affected delivered totals null. Does not discover products, place orders, process payments, or expose merchant destination URLs.",
+      "description": "Calculates read-only basket plans for exact grouped BestPrice product IDs delivered to a Greek postcode. Compares lowest-total-cost, fewer-merchant, and balanced reliability-and-cost plans within the requested merchant ceiling and rating floor. Returns public store names and cost breakdowns; unknown shipping leaves affected delivered totals null. Does not discover products, place orders, process payments, or expose merchant destination URLs.",
       "capabilities": {
         "security_info": {
           "data_handling": ["GetPublicData"]
@@ -82,7 +82,7 @@
             {
               "name": "get_shopping_decision",
               "title": "Get a BestPrice shopping decision",
-              "description": "Provides read-only shopping recommendations, product comparisons, purchase-timing context, and basket plans for physical products sold in Greece. Accepts only a concise current shopping request with a budget, required specifications, and relevant corrections, excluding chat transcripts and unrelated personal data. Uses the same Shopping Brain as BestPrice Ask and returns selected products, reasons, tradeoffs, typed catalog attributes, checked offer and historical-price context, evidence references, and unknowns. Each product-family decision starts with one bounded catalog page and returns at most four candidates per slot. A failed recommendation may check a small set of externally discovered models against BestPrice. Basket plans accept two to five supported product-family slots under one aggregate budget, or at least two exact grouped bp_<id> products, and require a five-digit Greek delivery postcode. Product prices exclude shipping; unknown delivery costs remain unknown. Unsupported or unidentified basket categories require clarification. Does not place orders, create alerts, access account history, or predict future prices.",
+              "description": "Provides read-only shopping recommendations, product comparisons, purchase-timing context, and basket plans for physical products sold in Greece. Accepts only a concise current shopping request with a budget, required specifications, and relevant corrections, excluding chat transcripts and unrelated personal data. Uses the same Shopping Brain as BestPrice Ask and returns selected products, reasons, tradeoffs, typed catalog attributes, checked offer and historical-price context, evidence references, and unknowns. Each product-family decision starts with one bounded catalog page and returns at most four candidates per slot. A failed recommendation may check a small set of externally discovered models against BestPrice. Basket plans accept two to five product slots, or several units of one product, under one aggregate budget or a budget per item, or at least two exact grouped bp_<id> products, and require a five-digit Greek delivery postcode. Product prices exclude shipping; unknown delivery costs remain unknown. A basket item in a category the Shopping Brain does not cover is named and left out of the plan; unidentified items, or a basket that must include every item, require clarification. Does not place orders, create alerts, access account history, or predict future prices.",
               "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -96,6 +96,11 @@
                     "description": "Optional Greek delivery postcode (five digits, 10000 to 85999) supplied by the user. It is required for basket plans; without it, shipping and delivered totals remain unknown.",
                     "type": "string",
                     "pattern": "^(?:[1-7][0-9]{4}|8[0-5][0-9]{3})$"
+                  },
+                  "request_state": {
+                    "description": "Return the previous signed request_state unchanged for a follow-up; send only the new shopper message.",
+                    "type": "string",
+                    "maxLength": 65536
                   },
                   "skip_clarification": {
                     "description": "Set true only when the shopper chooses Skip on an opening clarification. Mandatory criteria are still enforced.",
@@ -213,7 +218,7 @@
                   },
                   "in_stock_only": {
                     "default": false,
-                    "description": "false (default): every buyable offer, whatever its delivery estimate (availability unknown stays marked unknown). true: only offers available now or delivered in 1 to 3 days; slower ones are held back and named in a warning. Offers shipping in 4 to 10 days are still buyable; true excludes them and can exclude the cheapest price. Out-of-stock offers are never returned.",
+                    "description": "false (default): every buyable offer, whatever its delivery estimate (availability unknown stays marked unknown). true: only offers available now or delivered in 1 to 3 days; slower ones are held back and named in a warning. Offers shipping in 4 to 10 days are still buyable; true excludes them and can exclude the lowest-priced offer. Out-of-stock offers are never returned.",
                     "type": "boolean"
                   },
                   "minimum_merchant_rating": {
@@ -276,7 +281,7 @@
             {
               "name": "optimize_basket",
               "title": "Optimize a BestPrice basket",
-              "description": "Calculates read-only basket plans for exact grouped BestPrice product IDs delivered to a Greek postcode. Compares cheapest, fewer-merchant, and balanced reliability-and-cost plans within the requested merchant ceiling and rating floor. Returns public store names and cost breakdowns; unknown shipping leaves affected delivered totals null. Does not discover products, place orders, process payments, or expose merchant destination URLs.",
+              "description": "Calculates read-only basket plans for exact grouped BestPrice product IDs delivered to a Greek postcode. Compares lowest-total-cost, fewer-merchant, and balanced reliability-and-cost plans within the requested merchant ceiling and rating floor. Returns public store names and cost breakdowns; unknown shipping leaves affected delivered totals null. Does not discover products, place orders, process payments, or expose merchant destination URLs.",
               "inputSchema": {
                 "type": "object",
                 "properties": {

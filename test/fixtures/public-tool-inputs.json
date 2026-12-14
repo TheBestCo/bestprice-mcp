@@ -1,6 +1,6 @@
 {
-  "observed_at": "2026-12-12T03:34:06.844Z",
-  "gateway_revision": "25d1bbf8c8124cf73c90559fae8961ad6d1aca7c",
+  "observed_at": "2026-12-14T15:04:28.977Z",
+  "gateway_revision": "8e8d9b9abd62cb1257e7fcbf202c9004b64eb6d1",
   "tools": [
     {
       "name": "get_shopping_decision",
@@ -121,7 +121,7 @@
           },
           "in_stock_only": {
             "default": false,
-            "description": "false (default): every buyable offer, whatever its delivery estimate (availability unknown stays marked unknown). true: only offers available now or delivered in 1 to 3 days; slower ones are held back and named in a warning. Offers shipping in 4 to 10 days are still buyable; true excludes them and can exclude the cheapest price. Out-of-stock offers are never returned.",
+            "description": "false (default): every buyable offer, whatever its delivery estimate (availability unknown stays marked unknown). true: only offers available now or delivered in 1 to 3 days; slower ones are held back and named in a warning. Offers shipping in 4 to 10 days are still buyable; true excludes them and can exclude the lowest-priced offer. Out-of-stock offers are never returned.",
             "type": "boolean"
           },
           "minimum_merchant_rating": {
