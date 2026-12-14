@@ -28,9 +28,11 @@ The plugin name `bestprice-shopping` is lowercase kebab-case. The logo is a 1024
 
 ## Tools
 
-- `get_shopping_decision` - Evidence-backed product recommendations
+- `get_shopping_decision` - Evidence-backed product recommendations, comparisons, and basket plans
 - `search_products` - Search by product name, model, category, or barcode
 - `compare_offers` - Compare prices, merchants, and shipping
 - `get_price_history` - Price history against the 180-day median
+- `check_deal` - Check offer identity, current offers, and price context
+- `optimize_basket` - Read-only basket plans for exact products, quantities, and a Greek postcode
 
-All four tools are read-only.
+All six tools are read-only.

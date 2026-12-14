@@ -15,8 +15,10 @@ hosted, read-only BestPrice MCP server for shopping in Greece.
 - `search_products` - search by product name, model, category or barcode
 - `compare_offers` - current Greek merchant offers, shipping and delivered totals
 - `get_price_history` - price history against the 180-day median
+- `check_deal` - offer identity, current offers and price context
+- `optimize_basket` - read-only basket plans for exact products, quantities and a Greek postcode
 
-All four tools are read-only.
+All six tools are read-only.
 
 ## Install
 

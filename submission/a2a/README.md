@@ -9,5 +9,5 @@ endpoint exists would advertise a protocol the host does not implement. The `sup
 URL in the template, `https://mcp.bestprice.gr/a2a`, was also a 404 on that date.
 
 Publish the card only after that interface accepts A2A. Until then, clients should use
-`https://mcp.bestprice.gr/mcp`. The four skills in the template match the four read-only MCP tools
+`https://mcp.bestprice.gr/mcp`. The six skills in the template match the six read-only MCP tools
 and do not add checkout, payment, or account access.

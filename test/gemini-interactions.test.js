@@ -13,7 +13,7 @@ const EXPECTED_TOOLS = [
 ];
 
 describe('Gemini Interactions MCP envelope', () => {
-  it('keeps the auto allowlist on all four public BestPrice tools', () => {
+  it('keeps the auto allowlist on all six public BestPrice tools', () => {
     const payload = buildInteractionsPayload('Recommend a laptop under €700 in Greece.');
     assert.equal(validatePayloadEnvelope(payload), true);
     assert.deepEqual(payload.tools[0].allowed_tools[0].tools, EXPECTED_TOOLS);

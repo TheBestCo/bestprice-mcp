@@ -32,12 +32,14 @@ claude plugin install bestprice-shopping@bestprice
 
 ## Tools
 
-The server is read-only and needs no account, API key, or sign-in. It exposes four tools:
+The server is read-only and needs no account, API key, or sign-in. It exposes six tools:
 
 - `get_shopping_decision`: recommendations, comparisons, and basket plans
 - `search_products`: product lookup by name, model, category, or barcode
 - `compare_offers`: current Greek merchant offers, shipping, and delivered totals
 - `get_price_history`: historical prices for a product
+- `check_deal`: offer identity, current offers, and price context for a URL, model, barcode, or product ID
+- `optimize_basket`: read-only basket plans for exact selected products, quantities, and a Greek postcode
 
 `get_price_history` is historical only. BestPrice does not provide forecasts or target prices. The tools do not place orders or create price alerts.
 

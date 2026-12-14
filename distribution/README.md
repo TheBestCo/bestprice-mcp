@@ -36,7 +36,7 @@ It is intended to be copied to `registry/mcps/bestprice-shopping/entry.json` in 
 repository. The install command resolves directly to the public zero-auth Streamable HTTP endpoint;
 `verified` and `featured` stay false because those are Cline review decisions. Cline's tag
 vocabulary has no shopping id, so this entry uses their `business` and `research` tags. The
-description still names the four shopping tools.
+description still matches the shared read-only BestPrice summary.
 
 ## Registry mirrors
 

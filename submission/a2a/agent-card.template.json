@@ -1,7 +1,7 @@
 {
   "name": "BestPrice",
   "description": "Read-only shopping decisions, product search, current Greek merchant offers, and price history for physical products sold in Greece. Not an ordering or payment agent.",
-  "version": "1.8.5",
+  "version": "1.9.0",
   "documentationUrl": "https://www.bestprice.gr/mcp",
   "iconUrl": "https://raw.githubusercontent.com/TheBestCo/bestprice-mcp/main/assets/bestprice-mcp-logo-1024.png",
   "provider": {
@@ -45,6 +45,18 @@
       "name": "Inspect price history",
       "description": "Classify today's item price against the product's 180-day median.",
       "tags": ["shopping", "price-history", "greece"]
+    },
+    {
+      "id": "optimize-basket",
+      "name": "Optimize basket",
+      "description": "Calculate read-only basket plans for exact selected products, quantities, and a Greek postcode.",
+      "tags": ["shopping", "basket", "greece"]
+    },
+    {
+      "id": "check-deal",
+      "name": "Check a deal",
+      "description": "Check exact identity, current offers, and price context for a product URL, model, barcode, or product ID.",
+      "tags": ["shopping", "deals", "greece"]
     }
   ]
 }

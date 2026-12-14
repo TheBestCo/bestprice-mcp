@@ -390,6 +390,39 @@ describe('endpoint manifests', () => {
     );
     assert.match(readme, /restrict the imported tools to the six listed above\./u);
     assert.doesNotMatch(readme, /to the four (?:research )?tools listed above/iu);
+    assert.match(readme, /ui:\/\/bestprice\/shopping-workspace-v8\.html/u);
+    assert.doesNotMatch(readme, /ui:\/\/bestprice\/shopping-results-v1\.html/u);
+    for (const file of [
+      'claude-plugin/README.md',
+      '.cursor-plugin/README.md',
+      'distribution/antigravity/bestprice-shopping/README.md',
+      'distribution/docker/bestprice-shopping/readme.md',
+      'distribution/microsoft-copilot/README.md',
+      'docs/connect.md',
+      'docs/provider-setup.md',
+      'llms-install.md',
+      'GEMINI.md',
+      'QWEN.md',
+    ]) {
+      const text = read(file);
+      for (const tool of EXPECTED_TOOLS) {
+        assert.match(text, new RegExp(`\`${tool}\``, 'u'), `${file} missing ${tool}`);
+      }
+      assert.doesNotMatch(
+        text,
+        /\b1\.8\.5\b|four (?:tools|read-only tools|shopping tools|published tools|reviewed|BestPrice tools)/iu,
+        `${file} contains stale server version or four-tool count`,
+      );
+    }
+    const escapedServerVersion = registry.version.replaceAll('.', '\\.');
+    assert.match(
+      read('distribution/docker/bestprice-shopping/readme.md'),
+      new RegExp(`Server version: ${escapedServerVersion}`, 'u'),
+    );
+    assert.match(
+      read('distribution/microsoft-copilot/README.md'),
+      new RegExp(`server ${escapedServerVersion}`, 'u'),
+    );
   });
 
   it('describes the hosted server for the official MCP Registry', () => {
@@ -445,7 +478,7 @@ describe('endpoint manifests', () => {
     assert.deepEqual(
       lobeHub.resources.map(resource => resource.uri),
       [
-        'ui://bestprice/shopping-results-v1.html',
+        'ui://bestprice/shopping-workspace-v8.html',
         'mcp://server-card.json',
         'skill://bestprice-shopping/SKILL.md',
       ],

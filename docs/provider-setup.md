@@ -14,7 +14,7 @@ https://mcp.bestprice.gr/mcp
 - Transport: Streamable HTTP over HTTPS
 - BestPrice authentication: none
 - Published tools: `get_shopping_decision`, `search_products`,
-  `compare_offers`, `get_price_history`
+  `compare_offers`, `get_price_history`, `check_deal`, `optimize_basket`
 - Mutations, checkout, payment, direct merchant links: not available
 - Search scope: safe physical products across the main BestPrice catalog;
   digital products, services, and prohibited or age-restricted categories are excluded
@@ -27,7 +27,7 @@ https://mcp.bestprice.gr/mcp
 
 ## OpenAI
 
-Use the endpoint as a remote MCP tool in the Responses API. Because the four
+Use the endpoint as a remote MCP tool in the Responses API. Because the six
 published tools are read-only, the integration can skip per-call approval while
 still restricting the imported tool inventory:
 
@@ -55,7 +55,7 @@ extension (`io.modelcontextprotocol/skills`) on protocol `2026-07-28`. A Skills-
 enumerate it with `skills/list`, fetch its manifest with `skills/get`, and verify the exact
 `skill://bestprice-shopping/SKILL.md` bytes through `resources/read`. OpenAI plugin scanning can
 therefore import the same routing instructions from the live MCP instead of relying only on the ZIP
-package copy; the four reviewed shopping tools remain unchanged.
+package copy; the six published shopping tools remain read-only.
 
 Official references: [remote MCP tools](https://developers.openai.com/api/docs/guides/tools-connectors-mcp),
 [plugin testing](https://developers.openai.com/plugins/deploy/connect-chatgpt).
@@ -274,7 +274,7 @@ Official references: [DeepSeek Harness MCP client](https://github.com/deepseek-a
 
 ## Z.ai and GLM
 
-Z.ai's general Chat Completions API can discover and call the four BestPrice
+Z.ai's general Chat Completions API can discover and call the six BestPrice
 tools directly through Streamable HTTP:
 
 ```python
@@ -376,7 +376,7 @@ Use the reviewable one-click installer:
 
 Cursor displays the decoded remote-server configuration before adding it. The
 same endpoint can be entered manually under **Settings > Tools & MCP**. Verify
-that Cursor discovers the four reviewed read-only tools before relying on the
+that Cursor discovers the six reviewed read-only tools before relying on the
 connection.
 
 The marketplace plugin manifest is [`.cursor-plugin/plugin.json`](../.cursor-plugin/plugin.json).

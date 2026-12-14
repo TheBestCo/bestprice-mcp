@@ -7,16 +7,20 @@ in `server.json`; see the Versioning section of the README.
 
 ## [Unreleased]
 
+## [2.10.0] - 2026-12-14
+
 ### Added
 
 - WebMCP 2.10 supports page-local replies to shopping questions. The demo and generated tool catalog now follow the storefront's annotations, page lists and schemas.
 - Public MCP clients can send the signed shopping state through the LobeHub manifest. The client skills explain how to handle questions, corrections and explicit skips.
-
 - A slim Claude plugin folder in `claude-plugin/` for the Claude plugin directory. It holds only the manifest, the remote `.mcp.json`, the canonical skill, the icon, a README, and the license, so the directory scan no longer holds versions for oversized or binary files, the 512-file limit, or a root lockfile.
 - An Antigravity plugin in `distribution/antigravity/bestprice-shopping/`, with the hosted keyless MCP server, the canonical shopping skill, and an always-on read-only pricing rule. It passes `agy plugin validate --strict`.
 
 ### Changed
 
+- Bump package and plugin manifests to `2.10.0` in lockstep with WebMCP contract 2.10; the hosted server stays at `1.9.0` in `server.json`.
+- Align plugin READMEs, connector setup guides, `llms-install.md`, `GEMINI.md`/`QWEN.md`, `lhm.plugin.json`, and the A2A card template with the live six-tool `1.9.0` server (`get_shopping_decision`, `search_products`, `compare_offers`, `get_price_history`, `check_deal`, `optimize_basket`) and the active `ui://bestprice/shopping-workspace-v8.html` MCP Apps UI resource.
+- Forward the requesting local app identity on the default BestPrice endpoint in `stdio.mjs` and relay matching JSON-RPC rate-limit errors without retrying.
 - Claude Code install docs lead with `claude mcp add --web bestprice-shopping https://mcp.bestprice.gr/mcp` (paid plans; the flag shipped in 2.1.335) and `/plugin install TheBestCo/bestprice-mcp` (typed in a 2.1.337 session; this repository's marketplace lists one root plugin). The marketplace add plus `bestprice-shopping@bestprice`, and `claude mcp add --transport http`, stay as fallbacks. The docs recommend Claude Code 2.1.336 or later because that release fixed a delay of up to 25 seconds before tools appear from HTTP MCP servers whose change-notification stream is never acknowledged.
 - The Gemini CLI extension name is `BestPrice`, which is the gallery card title. The install URL and the MCP server id stay `bestprice-shopping`.
 - Live shopping skills no longer route unpublished price-drop subscriptions or account linking. Historical price questions stay on `get_price_history`: BestPrice does not provide forecasts or target prices.
@@ -677,7 +681,8 @@ WebMCP contract 1.8, as the BestPrice.gr storefront registers it (bestprice.gr `
   manifests, official MCP Registry metadata, provider setup guide, and the WebMCP contracts,
   runtime, and evaluator.
 
-[Unreleased]: https://github.com/TheBestCo/bestprice-mcp/compare/v2.9.0...HEAD
+[Unreleased]: https://github.com/TheBestCo/bestprice-mcp/compare/v2.10.0...HEAD
+[2.10.0]: https://github.com/TheBestCo/bestprice-mcp/compare/v2.9.0...v2.10.0
 [2.9.0]: https://github.com/TheBestCo/bestprice-mcp/compare/v2.8.1...v2.9.0
 [2.8.1]: https://github.com/TheBestCo/bestprice-mcp/compare/v2.8.0...v2.8.1
 [2.8.0]: https://github.com/TheBestCo/bestprice-mcp/compare/v2.6.0...v2.8.0

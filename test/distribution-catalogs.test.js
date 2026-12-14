@@ -111,9 +111,17 @@ describe('external catalog contribution payloads', () => {
     assert.equal(card.icons[0].mimeType, 'image/png');
     assert.doesNotMatch(JSON.stringify(card), /logo\.svg/u);
     const agentCard = JSON.parse(read('submission/a2a/agent-card.template.json'));
+    assert.equal(agentCard.version, JSON.parse(read('server.json')).version);
     assert.deepEqual(
       agentCard.skills.map(skill => skill.id),
-      ['get-shopping-decision', 'search-products', 'compare-offers', 'get-price-history'],
+      [
+        'get-shopping-decision',
+        'search-products',
+        'compare-offers',
+        'get-price-history',
+        'optimize-basket',
+        'check-deal',
+      ],
     );
     assert.match(read('submission/a2a/README.md'), /404/u);
     const smithery = read('smithery.yaml');

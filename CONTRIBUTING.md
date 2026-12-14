@@ -47,14 +47,19 @@ Two versions are tracked on purpose.
 **Package version** (`package.json`). Bump it when the manifests, bridge, or WebMCP layer
 change. These files must carry the same number, and the test suite enforces it:
 
-- `package.json`
+- `package.json` and `package-lock.json`
 - `plugin.json`
-- `.codex-plugin/plugin.json`
+- `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`
 - `claude-plugin/.claude-plugin/plugin.json`
+- `.codex-plugin/plugin.json`
 - `.cursor-plugin/plugin.json`
+- `.github/plugin/marketplace.json`
 - `gemini-extension.json`
 - `qwen-extension.json`
 - `distribution/antigravity/bestprice-shopping/plugin.json`
+- `distribution/grok/marketplace-entry.json`
+- `distribution/microsoft-copilot/manifest.json`
+- `distribution/status.json` (`canonical.packageVersion`)
 
 **Server version** (`server.json`). This is the version the hosted service reports. Update
 it, and the "Server version" line in `README.md`, only when the hosted service releases.

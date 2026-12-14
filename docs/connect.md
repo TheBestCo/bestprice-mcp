@@ -6,7 +6,7 @@ Every client below uses the same keyless endpoint. No API key, header, or BestPr
 https://mcp.bestprice.gr/mcp
 ```
 
-Transport is Streamable HTTP. The tools are `get_shopping_decision`, `search_products`, `compare_offers`, and `get_price_history`. They are read-only.
+Transport is Streamable HTTP. The six tools are `get_shopping_decision`, `search_products`, `compare_offers`, `get_price_history`, `check_deal`, and `optimize_basket`. They are read-only.
 
 Privacy: <https://www.bestprice.gr/policies/privacy>
 Support: <https://www.bestprice.gr/contact>
@@ -95,7 +95,7 @@ The [BestPrice app for ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6ad8
 1. Open ChatGPT **Settings > Connectors > Advanced > Developer mode**.
 2. Create a custom connector.
 3. Name it `BestPrice` and paste `https://mcp.bestprice.gr/mcp`.
-4. Leave authentication empty. Confirm the four read-only tools appear.
+4. Leave authentication empty. Confirm the six read-only tools appear.
 
 For the Responses API, the same URL is a remote MCP tool with no approval required for these read-only tools:
 

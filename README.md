@@ -96,7 +96,7 @@ Measured against the live endpoint on 24 September 2026.
   notifications on that stream. Rechecked 29 October 2026. A client loses nothing by not opening it,
   and must not wait for the stream to end.
 - **Capabilities.** `tools` and `resources` are available to compatible clients. The
-  resource surface contains the optional MCP Apps UI at `ui://bestprice/shopping-results-v1.html`,
+  resource surface contains the optional MCP Apps UI at `ui://bestprice/shopping-workspace-v8.html`,
   the server card at `mcp://server-card.json`, and the canonical
   `skill://bestprice-shopping/SKILL.md`. On MCP `2026-07-28` the server also declares the
   final `io.modelcontextprotocol/skills` extension: `skills/list` and `skills/get` return the

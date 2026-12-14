@@ -51,17 +51,19 @@ of scraping this document when the host supports them.
 
 After saving the configuration:
 
-1. Confirm these four tools are visible:
+1. Confirm these six tools are visible:
    - `get_shopping_decision`
    - `search_products`
    - `compare_offers`
    - `get_price_history`
+   - `check_deal`
+   - `optimize_basket`
 2. Keep tool approval enabled for the user; the server is read-only, but this
    guide does not opt the user into automatic tool approval.
 3. A safe verification request is:
    `Find Sony WH-1000XM5 in Greece.`
 4. The server may also expose MCP resources, including its server card,
-   optional shopping-results UI, and the BestPrice Shopping Skill.
+   optional shopping-workspace UI (`ui://bestprice/shopping-workspace-v8.html`), and the BestPrice Shopping Skill.
 
 ## Scope
 

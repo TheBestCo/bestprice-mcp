@@ -72,7 +72,14 @@ describe('Antigravity plugin bundle', () => {
     assert.doesNotMatch(rule, /price predictions|events\/subscribe|optimize_basket/iu);
     const readme = read(`${bundle}README.md`);
     assert.match(readme, /https:\/\/www\.bestprice\.gr\/policies\/privacy/u);
-    for (const tool of ['get_shopping_decision', 'search_products', 'compare_offers', 'get_price_history']) {
+    for (const tool of [
+      'get_shopping_decision',
+      'search_products',
+      'compare_offers',
+      'get_price_history',
+      'optimize_basket',
+      'check_deal',
+    ]) {
       assert.match(readme, new RegExp(tool, 'u'));
     }
   });

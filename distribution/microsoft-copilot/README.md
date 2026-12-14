@@ -45,7 +45,7 @@ The app id `8484c9ac-b5d2-52d2-8fe5-7f87fb484e22` is the UUID5 of the MCP URL. K
 
 Microsoft 365 Copilot and Cowork treat an MCP tool without annotations as destructive and ask for confirmation when `readOnlyHint` is false or `destructiveHint` is true.
 
-Checked against `tools/list` on 2 November 2026 (server 1.8.5). All four tools return `title`, `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, and `openWorldHint: true`. The input schemas no longer have the empty `anyOf` branch.
+Checked against `tools/list` on 14 December 2026 (server 1.9.0). All six tools return `title`, `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, and `openWorldHint: true`. The input schemas no longer have the empty `anyOf` branch.
 
 Refresh after a server release:
 
