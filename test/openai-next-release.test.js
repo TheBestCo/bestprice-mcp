@@ -201,6 +201,16 @@ test('the 1.3.0 OpenAI package preserves published identity, stays anonymous rea
     assert.ok(existsSync(resolved));
     assert.ok(realpathSync(resolved).startsWith(path.join(root, 'openai-next') + path.sep));
   }
+  for (const screenshot of next.interface.screenshots) {
+    const nextBytes = readFileSync(path.resolve(root, 'openai-next', screenshot));
+    const legacyBytes = readFileSync(path.resolve(root, 'openai', screenshot));
+    assert.ok(nextBytes.length > 10_000 && nextBytes.length < 5 * 1024 * 1024, screenshot);
+    assert.equal(
+      nextBytes.equals(legacyBytes),
+      false,
+      `1.3.0 screenshot must not reuse stale 1.2.0 capture: ${screenshot}`,
+    );
+  }
 });
 
 test('package-openai-next builds a valid 1.3.0 ZIP with the exact seven source files and SHA-256 receipt', async t => {
