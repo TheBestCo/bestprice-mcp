@@ -25,6 +25,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       action: ${{ steps.decision.outputs.action }}
+      skip: ${{ steps.decision.outputs.skip }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -48,7 +49,7 @@ jobs:
 
   publish:
     needs: decide
-    if: needs.decide.outputs.action == 'publish'
+    if: needs.decide.outputs.action == 'publish' && needs.decide.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Requires the `mcp-registry` environment; configure required reviewers on it in the

@@ -1,6 +1,6 @@
 # BestPrice
 
-BestPrice is the Claude plugin from BestPrice.gr, the Greek price comparison service. It helps Claude answer shopping questions about physical products available in Greece: what to buy, where a known product is cheapest including shipping, and whether today's price is good compared with its price history.
+BestPrice is the Claude plugin from BestPrice.gr, the Greek price comparison service. It helps Claude answer shopping questions about physical products available in Greece: what to buy, where a known product has the lowest delivered cost including shipping, whether a deal or today's price is competitive against price history, and read-only basket plans.
 
 ## What the plugin contains
 

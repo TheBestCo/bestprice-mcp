@@ -5,7 +5,7 @@ hosted, read-only BestPrice MCP server for shopping in Greece.
 
 - No BestPrice account, API key or OAuth sign-in. The plugin installs enabled.
 - MCP server: Streamable HTTP at `https://mcp.bestprice.gr/mcp` (`mcp_config.json`).
-- Skill: `bestprice-shopping`, the canonical BestPrice Shopping Skill
+- Skill: `bestprice-shopping`, the canonical BestPrice shopping skill
   (same file as [`skills/bestprice-shopping/SKILL.md`](../../../skills/bestprice-shopping/SKILL.md)).
 - Rule: `rules/AGENTS.md`, always on: read-only use and exact price reporting.
 

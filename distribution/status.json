@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "asOf": "2026-12-14",
+  "asOf": "2026-12-15",
   "canonical": {
     "registryId": "gr.bestprice/mcp",
     "serverVersion": "1.9.0",
@@ -23,11 +23,11 @@
       "name": "Official MCP Registry",
       "state": "published",
       "freshness": "current",
-      "url": "https://registry.modelcontextprotocol.io/v0/servers?search=gr.bestprice&version=latest",
-      "verifiedAt": "2026-10-01",
-      "evidence": "Hosted discovery advertises 1.8.4 at 7b746eaf57cbdb78c88ba845fc8ff70b56d7e374. Publication workflow 36813117642 succeeded. Receiving GET at 2026-10-01T04:02:12Z returned HTTP 200 with active/latest 1.8.4 and the BestPrice title; publication timestamp 04:01:05Z.",
-      "note": "Publication and receiving visibility for 1.8.4 are verified independently of OpenAI plugin review.",
-      "nextAction": "None.",
+      "url": "https://registry.modelcontextprotocol.io/v0.1/servers/gr.bestprice%2Fmcp/versions/latest",
+      "verifiedAt": "2026-12-15",
+      "evidence": "GET /v0.1/servers/gr.bestprice%2Fmcp/versions/latest returned HTTP 200 on 2026-12-15 with gr.bestprice/mcp@1.9.0 active and latest, title BestPrice, remote https://mcp.bestprice.gr/mcp (published 2026-11-03T19:35:38Z). Its 1.9.0 description still carries the 2026-11-03 four-tool copy because published versions are immutable.",
+      "note": "Server 1.9.0 is live and immutable in the registry. Updated six-tool description in server.json will publish automatically on the next server.json version bump.",
+      "nextAction": "None until the hosted server version bumps past 1.9.0.",
       "nextActionBy": "none"
     },
     {
@@ -132,10 +132,10 @@
       "state": "submitted",
       "freshness": "current-submission",
       "url": "https://github.com/Kilo-Org/kilo-marketplace/pull/255",
-      "verifiedAt": "2026-09-25",
-      "evidence": "PR #255 updated on 2026-09-25 (head 262e25a): rebased on current main, decision-first MCP.yaml plus the companion bestprice-shopping skill pinned to 7ac8494.",
-      "note": "MCP.yaml and the companion skills/bestprice-shopping/SKILL.md, synced to the canonical Skill at 7ac8494, are on phaistonian/kilo-marketplace branch bestprice-refresh-2026-09-25 (262e25a), 0 behind upstream.",
-      "nextAction": "Wait for review of #255.",
+      "verifiedAt": "2026-12-15",
+      "evidence": "PR #255 (head 631eb843 on phaistonian/kilo-marketplace branch add-bestprice-shopping-mcp) is OPEN and MERGEABLE. Commit 9ad15fdd (2026-11-03) already removed the duplicate top-level license field while retaining metadata.source.license_path: LICENSE. kilo-code-bot reports Status: No Issues Found | Recommendation: Merge, and all three checks (Kilo Code Review, Socket Security Project Report, Socket Security PR Alerts) are SUCCESS.",
+      "note": "MCP.yaml has display name BestPrice and slug bestprice-shopping; SKILL.md is pinned to commit 7ac84944 and will auto-refresh via bin/update-skills.ts once merged.",
+      "nextAction": "Wait for maintainer merge of #255 (all bot/CI checks green).",
       "nextActionBy": "upstream"
     },
     {
@@ -192,10 +192,22 @@
       "state": "published",
       "freshness": "current",
       "url": "https://glama.ai/mcp/connectors/gr.bestprice/mcp",
-      "verifiedAt": "2026-09-25",
-      "evidence": "Connector page: Healthy, last tested 2026-09-25 04:14, TDQS A 4.8 across 4 tools, not claimed. Repository listing (glama.ai/mcp/servers/TheBestCo/bestprice-mcp) lists all four tools and its README snapshot shows server version 1.8.1. Its generated per-integration blurbs still say search/offers/history only.",
-      "note": "No longer stale; the 2026-09-24 refresh landed.",
+      "verifiedAt": "2026-12-15",
+      "evidence": "Checked 2026-12-15: both connector page (glama.ai/mcp/connectors/gr.bestprice/mcp, title BestPrice - MCP Connector) and repository page (glama.ai/mcp/servers/TheBestCo/bestprice-mcp, title BestPrice by TheBestCo) return HTTP 200 and list all six live tools (get_shopping_decision, search_products, compare_offers, get_price_history, check_deal, optimize_basket) plus server version 1.9.0.",
+      "note": "Live Glama pages already reflect the 1.9.0 six-tool server and BestPrice title.",
       "nextAction": "Optionally claim the connector (GitHub login) to manage the listing and analytics.",
+      "nextActionBy": "us-external-login"
+    },
+    {
+      "id": "mcp-so",
+      "name": "mcp.so",
+      "state": "published",
+      "freshness": "stale-version",
+      "url": "https://mcp.so/servers/bestprice-mcp",
+      "verifiedAt": "2026-12-15",
+      "evidence": "Checked 2026-12-15: HTTP 200 page still shows title \"BestPrice MCP Server\", server version 1.8.4, and four tools only (missing check_deal and optimize_basket).",
+      "note": "Third-party snapshot predates the BestPrice rename and six-tool 1.9.0 release.",
+      "nextAction": "Sign in to mcp.so to refresh/update the listing title to BestPrice, version to 1.9.0, and tool inventory to six tools.",
       "nextActionBy": "us-external-login"
     },
     {
@@ -231,7 +243,7 @@
       "verifiedAt": "2026-09-25",
       "evidence": "Page describes three tools (search_products, compare_offers, get_price_history) and shows \"MCP unverified\", category Web & Browser, updated 2026-08-26.",
       "note": "Unclaimed listing.",
-      "nextAction": "Claim the listing (account) and update the description to four tools.",
+      "nextAction": "Claim the listing (account) and update the description to six tools.",
       "nextActionBy": "us-external-login"
     },
     {
@@ -360,10 +372,10 @@
       "state": "external-gate",
       "freshness": "n/a",
       "url": "https://smithery.ai/servers/bestprice/shopping",
-      "verifiedAt": "2026-10-29",
-      "evidence": "The 2026-09-25 email to contact@smithery.ai is recorded as bounced; this repository has no mail-delivery receipt. On 2026-10-29 https://smithery.ai/future says the MCP proxy, managed identity, API, accounts, CLI, and SDKs shut down on 2026-10-31 and that smithery.ai remains a curated non-proxied directory of direct MCP URLs. The public bestprice/shopping page showed no deployment. A direct initialize with User-Agent SmitheryBot/1.0 returned HTTP 200 text/event-stream from https://mcp.bestprice.gr/mcp, not HTTP 500.",
+      "verifiedAt": "2026-12-15",
+      "evidence": "The 2026-09-25 email to contact@smithery.ai is recorded as bounced; this repository has no mail-delivery receipt. On 2026-10-29 https://smithery.ai/future says the MCP proxy, managed identity, API, accounts, CLI, and SDKs shut down on 2026-10-31 and that smithery.ai remains a curated non-proxied directory of direct MCP URLs. Checked 2026-12-15: https://smithery.ai/servers/bestprice/shopping returns HTTP 404 (Not found) and search for bestprice returns no BestPrice listing.",
       "note": "Do not republish through server.smithery.ai or run.tools. After 2026-10-31 the useful listing is the upstream URL in smithery.yaml.",
-      "nextAction": "Ask the curated Smithery directory to list https://mcp.bestprice.gr/mcp directly, with four tools and no proxy URL.",
+      "nextAction": "Submit https://mcp.bestprice.gr/mcp directly to the curated Smithery directory as BestPrice with six tools and no proxy URL.",
       "nextActionBy": "upstream"
     },
     {
@@ -372,11 +384,11 @@
       "state": "published",
       "freshness": "listing-current-inferred-artifacts-stale",
       "url": "https://lobehub.com/mcp/thebestco-bestprice-mcp",
-      "verifiedAt": "2026-10-29",
-      "evidence": "The authenticated owner update moved the listing from 1.8.1 to 1.8.4. Public receiving API at 2026-10-01T04:02:56Z returned validated BestPrice 1.8.4, four public tools with readOnlyHint/idempotentHint/openWorldHint true and destructiveHint false, and three portable resources. On 2026-10-29 the npm registry returned 404 for bestprice-mcp, @bestprice/mcp, and @thebestco/bestprice-mcp. There is no npm package to correct in this repository.",
-      "note": "The portable three-resource subset is valid. LobeHub's npm 1.2.7 install is a stale crawler inference. package.json is private and is not an install path.",
-      "nextAction": "Ask LobeHub to drop the inferred npm install and keep the hosted HTTP endpoint.",
-      "nextActionBy": "upstream"
+      "verifiedAt": "2026-12-15",
+      "evidence": "Checked 2026-12-15: https://lobehub.com/mcp/thebestco-bestprice-mcp returns HTTP 200 with title BestPrice, but still displays server version 1.8.4, the four-tool description, and omits check_deal. On 2026-10-29 the npm registry returned 404 for bestprice-mcp, @bestprice/mcp, and @thebestco/bestprice-mcp. There is no npm package to correct in this repository.",
+      "note": "lhm.plugin.json in this repo is synced to 1.9.0, six tools, and Widget v9. LobeHub's npm 1.2.7 install is a stale crawler inference; package.json is private.",
+      "nextAction": "Re-sync the LobeHub listing from the owner account using updated lhm.plugin.json (1.9.0 / six tools / Widget v9) and ask LobeHub to drop the inferred npm install.",
+      "nextActionBy": "us-external-login"
     },
     {
       "id": "gemini-gallery",

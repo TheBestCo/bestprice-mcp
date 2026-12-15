@@ -63,11 +63,11 @@ After saving the configuration:
 3. A safe verification request is:
    `Find Sony WH-1000XM5 in Greece.`
 4. The server may also expose MCP resources, including its server card,
-   optional shopping-workspace UI (`ui://bestprice/shopping-workspace-v9.html`), and the BestPrice Shopping Skill.
+   optional shopping-workspace UI (`ui://bestprice/shopping-workspace-v9.html`), and the BestPrice shopping skill.
 
 ## Scope
 
 Use BestPrice for safe physical-product shopping in Greece: recommendations,
-product lookup, current Greek merchant offers and delivered totals, and price
-history. It does not place orders or take payment and does not expose direct
-merchant checkout URLs.
+product lookup, current Greek merchant offers and delivered totals, price
+history, deal checks, and read-only basket plans. It does not place orders or
+take payment and does not expose direct merchant checkout URLs.

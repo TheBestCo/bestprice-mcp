@@ -1,7 +1,9 @@
 /**
  * Decide whether server.json still needs a registry publish.
- * An already published, byte-for-field identical version is a skip, not an error.
- * A same-version metadata change and every registry/transport failure still fail.
+ * Published versions in the official MCP Registry are immutable: an already-published
+ * exact version is a skip (with a warning if non-remote metadata drifted), not an error.
+ * Remote endpoint drift on an already-published version and every registry/transport
+ * failure still fail.
  */
 import { appendFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -32,7 +34,12 @@ function manifestVersion(manifest) {
   return manifest.version;
 }
 
-export async function decidePublication(manifest, fetchImpl) {
+function changedTopLevelFields(published, manifest) {
+  const keys = new Set([...Object.keys(published), ...Object.keys(manifest)]);
+  return [...keys].filter(key => !isDeepStrictEqual(published[key], manifest[key])).sort();
+}
+
+export async function inspectPublication(manifest, fetchImpl) {
   const version = manifestVersion(manifest);
   const url = `${VERSION_URL}/${encodeURIComponent(version)}`;
   let response;
@@ -45,7 +52,7 @@ export async function decidePublication(manifest, fetchImpl) {
   } catch {
     throw new PublishDecisionError('Registry request failed before a response was received.');
   }
-  if (response?.status === 404) return 'publish';
+  if (response?.status === 404) return { action: 'publish', changedFields: [] };
   if (response?.status !== 200) {
     throw new PublishDecisionError(`Registry request failed with HTTP ${response?.status ?? 'unknown'}.`);
   }
@@ -59,10 +66,20 @@ export async function decidePublication(manifest, fetchImpl) {
   if (published?.name !== SERVER_NAME || published?.version !== version) {
     throw new PublishDecisionError(`Registry response was not ${SERVER_NAME}@${version}.`);
   }
-  if (!isDeepStrictEqual(published, manifest)) {
-    throw new PublishDecisionError(`${SERVER_NAME}@${version} is already published with different metadata.`);
+  if (!isDeepStrictEqual(published.remotes, manifest.remotes)) {
+    throw new PublishDecisionError(
+      `${SERVER_NAME}@${version} is already published with different remotes; bump server.json version to publish endpoint changes.`,
+    );
   }
-  return 'skip';
+  const changedFields = isDeepStrictEqual(published, manifest)
+    ? []
+    : changedTopLevelFields(published, manifest);
+  return { action: 'skip', changedFields };
+}
+
+export async function decidePublication(manifest, fetchImpl) {
+  const { action } = await inspectPublication(manifest, fetchImpl);
+  return action;
 }
 
 function readManifest() {
@@ -71,13 +88,21 @@ function readManifest() {
 
 export async function execute(env = process.env, fetchImpl = globalThis.fetch) {
   const manifest = readManifest();
-  const action = await decidePublication(manifest, fetchImpl);
-  console.log(
-    action === 'skip'
-      ? `${SERVER_NAME}@${manifest.version} is already published with identical metadata; skipping.`
-      : `${SERVER_NAME}@${manifest.version} is not in the registry; publishing.`,
-  );
-  if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `action=${action}\n`);
+  const { action, changedFields } = await inspectPublication(manifest, fetchImpl);
+  if (action === 'skip' && changedFields.length > 0) {
+    console.log(
+      `::warning::${SERVER_NAME}@${manifest.version} is already published with different metadata (${changedFields.join(', ')}); skipping because published MCP Registry versions are immutable. Bump server.json version to publish updated metadata.`,
+    );
+  } else {
+    console.log(
+      action === 'skip'
+        ? `${SERVER_NAME}@${manifest.version} is already published with identical metadata; skipping.`
+        : `${SERVER_NAME}@${manifest.version} is not in the registry; publishing.`,
+    );
+  }
+  if (env.GITHUB_OUTPUT) {
+    appendFileSync(env.GITHUB_OUTPUT, `action=${action}\nskip=${action === 'skip'}\n`);
+  }
   return action;
 }
 
