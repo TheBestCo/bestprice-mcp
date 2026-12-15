@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import {
   decidePublication,
   execute,
+  inspectPublication,
   PublishDecisionError,
   SERVER_NAME,
   VERSION_URL,
@@ -37,15 +38,28 @@ test('an identical published version is skipped and a missing version is publish
   );
 });
 
-test('same-version metadata drift and registry failures are not treated as success', async () => {
+test('already-published non-remote metadata drift skips cleanly while remote drift and registry failures fail', async () => {
   const drifted = { ...manifest, description: `${manifest.description} changed` };
-  await assert.rejects(
-    decidePublication(manifest, async () => jsonResponse(200, { server: drifted })),
-    error => error instanceof PublishDecisionError && /different metadata/u.test(error.message),
+  assert.deepEqual(await inspectPublication(manifest, async () => jsonResponse(200, { server: drifted })), {
+    action: 'skip',
+    changedFields: ['description'],
+  });
+  assert.deepEqual(
+    await inspectPublication(manifest, async () =>
+      jsonResponse(200, { server: { ...manifest, extra: true } }),
+    ),
+    { action: 'skip', changedFields: ['extra'] },
   );
   await assert.rejects(
-    decidePublication(manifest, async () => jsonResponse(200, { server: { ...manifest, extra: true } })),
-    error => error instanceof PublishDecisionError && /different metadata/u.test(error.message),
+    decidePublication(manifest, async () =>
+      jsonResponse(200, {
+        server: {
+          ...manifest,
+          remotes: [{ type: 'streamable-http', url: 'https://other.example/mcp' }],
+        },
+      }),
+    ),
+    error => error instanceof PublishDecisionError && /different remotes/u.test(error.message),
   );
   await assert.rejects(
     decidePublication(manifest, async () => jsonResponse(500, {})),
@@ -70,20 +84,41 @@ test('same-version metadata drift and registry failures are not treated as succe
   );
 });
 
-test('the workflow records the decision and does not publish during a skip', async t => {
+test('the workflow records action and skip outputs and gates publish on both', async t => {
   const directory = await mkdtemp(path.join(tmpdir(), 'bp-registry-publish-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  const output = path.join(directory, 'output');
-  await writeFile(output, '');
-  const action = await execute({ GITHUB_OUTPUT: output }, async () =>
+
+  const skipOutput = path.join(directory, 'skip-output');
+  await writeFile(skipOutput, '');
+  const skipAction = await execute({ GITHUB_OUTPUT: skipOutput }, async () =>
     jsonResponse(200, { server: structuredClone(manifest) }),
   );
-  assert.equal(action, 'skip');
-  assert.equal(await readFile(output, 'utf8'), 'action=skip\n');
+  assert.equal(skipAction, 'skip');
+  assert.equal(await readFile(skipOutput, 'utf8'), 'action=skip\nskip=true\n');
+
+  const driftedOutput = path.join(directory, 'drifted-output');
+  await writeFile(driftedOutput, '');
+  const driftedAction = await execute({ GITHUB_OUTPUT: driftedOutput }, async () =>
+    jsonResponse(200, { server: { ...manifest, description: 'Older 4-tool description.' } }),
+  );
+  assert.equal(driftedAction, 'skip');
+  assert.equal(await readFile(driftedOutput, 'utf8'), 'action=skip\nskip=true\n');
+
+  const publishOutput = path.join(directory, 'publish-output');
+  await writeFile(publishOutput, '');
+  const publishAction = await execute({ GITHUB_OUTPUT: publishOutput }, async () =>
+    jsonResponse(404, { error: 'missing' }),
+  );
+  assert.equal(publishAction, 'publish');
+  assert.equal(await readFile(publishOutput, 'utf8'), 'action=publish\nskip=false\n');
 
   const workflow = await readFile(path.join(ROOT, '.github/workflows/publish-mcp-registry.yml'), 'utf8');
   assert.match(workflow, /node scripts\/publish-mcp-registry\.mjs/u);
-  assert.match(workflow, /needs\.decide\.outputs\.action == 'publish'/u);
+  assert.match(workflow, /skip: \$\{\{ steps\.decision\.outputs\.skip \}\}/u);
+  assert.match(
+    workflow,
+    /needs\.decide\.outputs\.action == 'publish' && needs\.decide\.outputs\.skip != 'true'/u,
+  );
   assert.match(workflow, /environment: mcp-registry/u);
   assert.match(workflow, /mcp-publisher publish server\.json/u);
   assert.doesNotMatch(workflow, /mcp-publisher status|deprecated/u);

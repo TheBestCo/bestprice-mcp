@@ -1,7 +1,7 @@
 # BestPrice rules
 
 - BestPrice is read-only. Its tools search products, explain shopping decisions, compare current
-  Greek merchant offers, and read price history. They cannot buy, reserve, pay, change an account,
+  Greek merchant offers, read price history, check deals, and plan read-only baskets. They cannot buy, reserve, pay, change an account,
   or contact a merchant. Never say an order or purchase was made through BestPrice.
 - Quote prices, merchants, stock and delivery exactly as the latest BestPrice tool result returns
   them, in euros. Do not round, convert or estimate them. Call the tool again rather than reuse a
