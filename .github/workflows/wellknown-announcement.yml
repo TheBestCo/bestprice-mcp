@@ -22,9 +22,9 @@ jobs:
           cat > /tmp/wellknown-payload.json <<'JSON'
           {
             "manifest": {
-              "name": "bestprice-shopping",
+              "name": "BestPrice",
               "kind": "agent",
-              "summary": "Read-only shopping decisions, product search, current Greek merchant offers and delivered totals, and price history.",
+              "summary": "Read-only shopping decisions, product search, current Greek merchant offers and delivered totals, price history, deal checks, and basket plans.",
               "repository": "https://github.com/TheBestCo/bestprice-mcp",
               "homepage": "https://www.bestprice.gr/mcp",
               "protocols": ["mcp"],
@@ -42,6 +42,8 @@ jobs:
                 "price-comparison",
                 "delivered-price",
                 "price-history",
+                "deal-check",
+                "basket-optimization",
                 "greece"
               ],
               "skills": [
@@ -60,6 +62,14 @@ jobs:
                 {
                   "name": "price_history",
                   "description": "Check whether a current price is low, typical, or high relative to recent BestPrice history."
+                },
+                {
+                  "name": "optimize_basket",
+                  "description": "Calculate read-only basket plans for exact selected products, quantities, and a Greek postcode."
+                },
+                {
+                  "name": "check_deal",
+                  "description": "Check exact identity, current Greek merchant offers, and price context for a product URL, model, barcode, or product ID."
                 }
               ]
             }
