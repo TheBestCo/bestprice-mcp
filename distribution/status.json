@@ -382,7 +382,7 @@
       "id": "lobehub",
       "name": "LobeHub MCP Marketplace",
       "state": "published",
-      "freshness": "listing-current-inferred-artifacts-stale",
+      "freshness": "stale-version-and-inferred-artifacts",
       "url": "https://lobehub.com/mcp/thebestco-bestprice-mcp",
       "verifiedAt": "2026-12-15",
       "evidence": "Checked 2026-12-15: https://lobehub.com/mcp/thebestco-bestprice-mcp returns HTTP 200 with title BestPrice, but still displays server version 1.8.4, the four-tool description, and omits check_deal. On 2026-10-29 the npm registry returned 404 for bestprice-mcp, @bestprice/mcp, and @thebestco/bestprice-mcp. There is no npm package to correct in this repository.",

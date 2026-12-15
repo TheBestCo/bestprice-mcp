@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
 import {
   decidePublication,
   execute,
@@ -14,6 +16,8 @@ import {
 } from '../scripts/publish-mcp-registry.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const SCRIPT = path.join(ROOT, 'scripts/publish-mcp-registry.mjs');
+const run = promisify(execFile);
 const manifest = JSON.parse(await readFile(path.join(ROOT, 'server.json'), 'utf8'));
 
 function jsonResponse(status, body) {
@@ -123,4 +127,89 @@ test('the workflow records action and skip outputs and gates publish on both', a
   assert.match(workflow, /mcp-publisher publish server\.json/u);
   assert.doesNotMatch(workflow, /mcp-publisher status|deprecated/u);
   assert.equal(SERVER_NAME, 'gr.bestprice/mcp');
+});
+
+async function runCliWithMockFetch(directory, name, mockFetchSource) {
+  const preload = path.join(directory, `${name}-preload.mjs`);
+  const output = path.join(directory, `${name}-output`);
+  await writeFile(preload, `globalThis.fetch = ${mockFetchSource};\n`);
+  await writeFile(output, '');
+  let exitCode = 0;
+  let stderr = '';
+  try {
+    await run(process.execPath, ['--import', pathToFileURL(preload).href, SCRIPT], {
+      cwd: ROOT,
+      env: { ...process.env, GITHUB_OUTPUT: output },
+    });
+  } catch (error) {
+    exitCode = error.code;
+    stderr = error.stderr ?? '';
+  }
+  return { exitCode, stderr, outputText: await readFile(output, 'utf8') };
+}
+
+test('malformed registry JSON fails closed with a non-zero exit and never sets skip=true', async t => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'bp-registry-malformed-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+
+  const output = path.join(directory, 'execute-output');
+  await writeFile(output, '');
+  await assert.rejects(
+    execute({ GITHUB_OUTPUT: output }, async () => ({
+      status: 200,
+      json: async () => {
+        throw new SyntaxError('Unexpected token < in JSON');
+      },
+    })),
+    error => error instanceof PublishDecisionError && /not JSON/u.test(error.message),
+  );
+  assert.equal(await readFile(output, 'utf8'), '');
+
+  const cli = await runCliWithMockFetch(
+    directory,
+    'malformed',
+    "async () => ({ status: 200, json: async () => { throw new SyntaxError('Unexpected token'); } })",
+  );
+  assert.notEqual(cli.exitCode, 0);
+  assert.match(cli.stderr, /Registry response was not JSON\./u);
+  assert.equal(cli.outputText, '');
+  assert.doesNotMatch(cli.outputText, /skip=true/u);
+});
+
+test('registry body.server name or version mismatch fails closed with a non-zero exit and never sets skip=true', async t => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'bp-registry-mismatch-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+
+  const cases = [
+    { label: 'name-mismatch', server: { ...manifest, name: 'gr.other/mcp' } },
+    { label: 'version-mismatch', server: { ...manifest, version: '0.0.1' } },
+  ];
+
+  for (const { label, server } of cases) {
+    const output = path.join(directory, `${label}-execute-output`);
+    await writeFile(output, '');
+    await assert.rejects(
+      execute({ GITHUB_OUTPUT: output }, async () => jsonResponse(200, { server })),
+      error =>
+        error instanceof PublishDecisionError &&
+        error.message === `Registry response was not ${SERVER_NAME}@${manifest.version}.`,
+    );
+    assert.equal(await readFile(output, 'utf8'), '');
+
+    const cli = await runCliWithMockFetch(
+      directory,
+      label,
+      `async () => ({ status: 200, json: async () => (${JSON.stringify({ server })}) })`,
+    );
+    assert.notEqual(cli.exitCode, 0);
+    assert.match(
+      cli.stderr,
+      new RegExp(
+        `Registry response was not ${SERVER_NAME.replace('/', '\\/')}@${manifest.version.replaceAll('.', '\\.')}\\.`,
+        'u',
+      ),
+    );
+    assert.equal(cli.outputText, '');
+    assert.doesNotMatch(cli.outputText, /skip=true/u);
+  }
 });
