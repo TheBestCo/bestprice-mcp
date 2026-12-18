@@ -117,7 +117,15 @@ describe('package identity', () => {
     assert.equal(identity.license, 'Apache-2.0');
     assert.equal(identity.privacy, 'https://www.bestprice.gr/policies/privacy');
     assert.equal(identity.support, 'https://www.bestprice.gr/contact');
-    for (const manifest of [claudePlugin, codexPlugin, cursorPlugin, qwenExtension]) {
+    // Anthropic approved this sentence at 2.9.0 (1bcb065) and refused the 2.10.0
+    // rewording as "Text changed in a plugin with commands". The directory listing
+    // keeps that sentence; other catalogs keep the shared short description.
+    const approvedClaudeDescription =
+      'Read-only shopping decisions, product search, offers, and price history for Greece.';
+    assert.equal(claudePlugin.description, approvedClaudeDescription);
+    assert.equal(claudePlugin.name, SERVER_NAME);
+    assert.equal(claudeMarketplace.plugins[0].description, approvedClaudeDescription);
+    for (const manifest of [codexPlugin, cursorPlugin, qwenExtension]) {
       assert.equal(manifest.description, description);
       assert.equal(manifest.name, SERVER_NAME);
     }

@@ -7,6 +7,10 @@ in `server.json`; see the Versioning section of the README.
 
 ## [Unreleased]
 
+### Changed
+
+- Restore the Claude plugin description to the sentence Anthropic approved at 2.9.0, and restore the root README prose to that same approved text. The package version stays 2.10.0. The README still names WebMCP contract 2.10 and `ui://bestprice/shopping-workspace-v9.html`.
+
 ## [2.10.0] - 2026-12-14
 
 ### Added
