@@ -6,7 +6,7 @@ Read-only shopping decisions, product search, live offers with delivered totals,
 - Endpoint: https://mcp.bestprice.gr/mcp
 - Authentication: none
 - Transport: Streamable HTTP
-- Server version: 1.9.0
+- Server version: 1.9.1
 - License: Apache-2.0
 - Tools: `get_shopping_decision`, `search_products`, `compare_offers`, `get_price_history`, `check_deal`, `optimize_basket`
 - Icon: https://raw.githubusercontent.com/TheBestCo/bestprice-mcp/main/assets/bestprice-mcp-logo-1024.png

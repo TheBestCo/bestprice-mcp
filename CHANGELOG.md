@@ -7,9 +7,13 @@ in `server.json`; see the Versioning section of the README.
 
 ## [Unreleased]
 
+## [2.10.1] - 2026-12-20
+
 ### Changed
 
-- Restore the Claude plugin description to the sentence Anthropic approved at 2.9.0, and restore the root README prose to that same approved text. The package version stays 2.10.0. The README still names WebMCP contract 2.10 and `ui://bestprice/shopping-workspace-v9.html`.
+- Bump MCP registry metadata in `server.json` to `1.9.1` to publish the six-tool description past the immutable `1.9.0` entry across the Official MCP Registry, GitHub MCP Registry, and downstream mirrors.
+- Release `v2.10.1` carrying the Anthropic-approved Claude plugin description and root README prose restored after `v2.10.0`.
+- Sync all six `lhm.plugin.json` tool descriptions verbatim with the live `mcp.bestprice.gr` tool list, refresh Antigravity `suggestedPrompts` to cover deal checks and basket optimization, and update `distribution/status.json` with live ChatGPT `1.3.0`, merged/closed PRs, and refreshed directory snapshots.
 
 ## [2.10.0] - 2026-12-14
 

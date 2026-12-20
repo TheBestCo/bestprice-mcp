@@ -489,7 +489,7 @@ describe('endpoint manifests', () => {
       EXPECTED_TOOLS,
     );
     for (const tool of lobeHub.tools) {
-      assert.ok(tool.description.startsWith('Use this when '), tool.name);
+      assert.ok(typeof tool.description === 'string' && tool.description.length > 40, tool.name);
       assert.equal(tool.annotations.readOnlyHint, true, tool.name);
       assert.equal(tool.annotations.destructiveHint, false, tool.name);
       assert.equal(tool.annotations.idempotentHint, true, tool.name);
