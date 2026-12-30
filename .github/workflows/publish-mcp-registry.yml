@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 env:
-  MCP_PUBLISHER_VERSION: v1.8.1
+  MCP_PUBLISHER_VERSION: v1.8.59
 
 jobs:
   decide:
@@ -41,7 +41,9 @@ jobs:
             "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" \
             | tar xz mcp-publisher
 
-      - run: ./mcp-publisher validate server.json
+      # v1.8.59 default validate is an anonymous registry schema check. --offline
+      # keeps the previous local schema and semantic check in this job.
+      - run: ./mcp-publisher validate server.json --offline
 
       - name: Skip when this exact version is already published
         id: decision
@@ -72,5 +74,12 @@ jobs:
           ./mcp-publisher login dns \
             --domain bestprice.gr \
             --private-key "$MCP_REGISTRY_PRIVATE_KEY"
+
+      # Authenticated preflight: probes MCP discovery, GitHub metadata and the
+      # website without creating a listing. Errors and incomplete mandatory
+      # checks fail the job. Warnings and inconclusive optional checks stay in
+      # the log and do not block publish.
+      - name: Run the registry online preflight
+        run: ./mcp-publisher validate server.json --online
 
       - run: ./mcp-publisher publish server.json
