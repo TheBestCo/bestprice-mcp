@@ -124,7 +124,13 @@ test('the workflow records action and skip outputs and gates publish on both', a
     /needs\.decide\.outputs\.action == 'publish' && needs\.decide\.outputs\.skip != 'true'/u,
   );
   assert.match(workflow, /environment: mcp-registry/u);
-  assert.match(workflow, /mcp-publisher publish server\.json/u);
+  assert.match(workflow, /MCP_PUBLISHER_VERSION: v1\.8\.59/u);
+  assert.match(workflow, /mcp-publisher validate server\.json --offline/u);
+  const loginAt = workflow.indexOf('./mcp-publisher login dns');
+  const onlineAt = workflow.indexOf('./mcp-publisher validate server.json --online');
+  const publishAt = workflow.indexOf('./mcp-publisher publish server.json');
+  assert.ok(loginAt > 0 && loginAt < onlineAt && onlineAt < publishAt);
+  assert.doesNotMatch(workflow, /continue-on-error:\s*true/u);
   assert.doesNotMatch(workflow, /mcp-publisher status|deprecated/u);
   assert.equal(SERVER_NAME, 'gr.bestprice/mcp');
 });

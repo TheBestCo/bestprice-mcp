@@ -7,6 +7,10 @@ in `server.json`; see the Versioning section of the README.
 
 ## [Unreleased]
 
+### Changed
+
+- Pin the MCP Registry publisher to `v1.8.59` and run authenticated `mcp-publisher validate server.json --online` after DNS login and before publish. Offline schema validation stays in the decide job. Online errors block the publish; warnings and inconclusive optional checks stay in the log.
+
 ## [2.10.1] - 2026-12-20
 
 ### Changed
